@@ -31,6 +31,7 @@ from contracts.v1 import (
     InvoiceLine,
     Project,
     PurchaseOrder,
+    PurchaseOrderLine,
     Supplier,
     SupplierInvoice,
     TimeEntry,
@@ -154,13 +155,43 @@ def generate_purchase_orders(
     return orders
 
 
+def generate_order_lines(
+    rng: random.Random, orders: list[PurchaseOrder], aw_orders: list[list[Decimal]]
+) -> list[PurchaseOrderLine]:
+    """Lines and amounts of a random AdventureWorks purchase order. Quantity 1: the invoice
+    lines of Yooz carry no quantity, so only amounts can be reconciled (DL-58)."""
+    lines = []
+    for order in orders:
+        for n, amount in enumerate(rng.choice(aw_orders), start=1):
+            source_id = f"{order.order_no}-{n}-1"  # IFS key: OrderNo, LineNo, ReleaseNo
+            lines.append(
+                PurchaseOrderLine(
+                    **_lineage("purchase_order_line", "ifs", source_id),
+                    order_no=order.order_no,
+                    line_no=str(n),
+                    release_no="1",
+                    description=rng.choice(INVOICE_ITEMS),
+                    buy_qty_due=Decimal(1),
+                    buy_unit_price=amount,
+                    net_amt_curr=amount,
+                    gross_amt_curr=amount + (amount * VAT_RATE).quantize(CENT),
+                    currency_code="EUR",
+                    purchase_order_datalift_id=order.datalift_id,
+                )
+            )
+    return lines
+
+
 def generate_invoices(
     rng: random.Random,
     volumes: Volumes,
     orders: list[PurchaseOrder],
-    aw_orders: list[list[Decimal]],
+    order_lines: list[PurchaseOrderLine],
 ) -> list[SupplierInvoice]:
-    """Lines and amounts copied from a random AdventureWorks purchase order."""
+    """Each invoice bills exactly the lines of its purchase order."""
+    lines_of: dict[str, list[PurchaseOrderLine]] = {}
+    for line in order_lines:
+        lines_of.setdefault(line.purchase_order_datalift_id, []).append(line)
     if volumes.invoices > len(orders):
         raise ValueError("invoices cannot exceed purchase_orders: one order per invoice")
     invoices = []
@@ -168,14 +199,14 @@ def generate_invoices(
         invoice_no = f"FAC-FICT-{n:04d}"
         invoice_dl_id = datalift_id("supplier_invoice", "yooz", invoice_no)
         lines = []
-        for item, amount in enumerate(rng.choice(aw_orders), start=1):
+        for item, order_line in enumerate(lines_of[order.datalift_id], start=1):
             line_source_id = f"{invoice_no}-{item}"
             lines.append(
                 InvoiceLine(
                     **_lineage("invoice_line", "yooz", line_source_id),
                     item_id=item,
-                    description=rng.choice(INVOICE_ITEMS),
-                    net_curr_amount=amount,
+                    description=order_line.description,
+                    net_curr_amount=order_line.net_amt_curr,
                     vat_code="TVA20",
                     supplier_invoice_datalift_id=invoice_dl_id,
                 )
@@ -310,13 +341,15 @@ def generate(
     fake.seed_instance(seed)
     suppliers = generate_suppliers(rng, fake, volumes, names)
     orders = generate_purchase_orders(rng, volumes, suppliers)
-    invoices = generate_invoices(rng, volumes, orders, load_aw_orders())
+    order_lines = generate_order_lines(rng, orders, load_aw_orders())
+    invoices = generate_invoices(rng, volumes, orders, order_lines)
     employees = generate_employees(rng, fake, volumes)
     projects = generate_projects(volumes)
     time_entries = generate_time_entries(rng, volumes, employees, projects)
     return {
         "suppliers": suppliers,
         "purchase_orders": orders,
+        "purchase_order_lines": order_lines,
         "supplier_invoices": invoices,
         "employees": employees,
         "projects": projects,

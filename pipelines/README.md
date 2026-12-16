@@ -50,6 +50,7 @@ Règles de `docs/QUALITY_RULES.md` sur les enregistrements silver (dictionnaires
 | Q-HOURS | `detect_hours` | DL-57 |
 | Q-ORPHAN | `detect_orphans` | DL-56 |
 | Q-NO-PO | `detect_invoices_without_po` | DL-56 |
+| Q-PO-GAP | `detect_po_gaps` | DL-58 |
 
 `detect_all(dataset)` applique toutes les règles. Mesure sur la vérité terrain (graine 42) : 100 % des défauts injectés détectés en profil `small` et `full`, aucun faux positif sur le jeu propre.
 

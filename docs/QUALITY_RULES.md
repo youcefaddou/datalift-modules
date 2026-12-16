@@ -31,7 +31,7 @@ Règles appliquées aux données silver des 3 flux du M1, avant tout envoi vers 
 | Défaut injecté | Règle | Ticket qui code la règle |
 | --- | --- | --- |
 | `DUPLICATE` | Q-DUP | DL-55 |
-| `AMOUNT_MISMATCH` | Q-AMOUNT | DL-57 |
+| `AMOUNT_MISMATCH` | Q-AMOUNT, Q-PO-GAP | DL-57, DL-58 |
 | `MISSING_FIELD` | Q-MISSING | DL-57 |
 | `HOURS_OUT_OF_RANGE` | Q-HOURS | DL-57 |
 | `UNKNOWN_SUPPLIER`, `UNKNOWN_EMPLOYEE` | Q-ORPHAN | DL-56 |
@@ -71,7 +71,7 @@ Le rapport de qualité v1 (DL-59) regroupe les anomalies de toutes les règles, 
 - **Sévérité** : `blocking` (flux 1 : une facture en écart est mise de côté).
 - **Seuil** : au moins 90 % des `AMOUNT_MISMATCH` injectés détectés ; zéro faux positif.
 - **Exemple** : HT 1 000,00, TVA 200,00, TTC 1 210,00. Écart de 10,00 sur le TTC : anomalie sur `gross_curr_amount`.
-- **Hors règle** : l'écart entre la facture et sa commande. Le contrat `PurchaseOrder` n'a pas de montant ; ce contrôle relève du rapprochement (DL-58).
+- **Hors règle** : l'écart entre la facture et sa commande, traité par Q-PO-GAP.
 
 ## Q-MISSING — Champ obligatoire manquant
 
@@ -124,6 +124,18 @@ Le rapport de qualité v1 (DL-59) regroupe les anomalies de toutes les règles, 
 - **Sévérité** : `blocking` (flux 1 : une facture sans commande est mise de côté).
 - **Seuil** : au moins 90 % des `INVOICE_WITHOUT_PO` injectés détectés ; zéro faux positif.
 - **Exemple** : facture `FAC-FICT-0103` qui porte la commande `PO-9999`, absente d'IFS (seed du mock Yooz) : anomalie sur `purchase_order_datalift_id`.
+
+## Q-PO-GAP — Écart entre la facture et sa commande
+
+- **Définition** : les montants facturés ne correspondent pas aux lignes de la commande d'achat (rapprochement, DL-58).
+- **Champs et contrôles** (`supplier_invoices` face à `purchase_order_lines` de la même commande) :
+  1. HT : `net_curr_amount` = somme des `net_amt_curr`, à 0,01 près ;
+  2. TTC : `gross_curr_amount` = somme des `gross_amt_curr`, à 0,01 près **par ligne de commande** (IFS arrondit la TVA ligne par ligne, la facture sur le total).
+
+  `detail` donne le montant facturé, le montant commandé et l'écart signé. Les quantités ne sont pas comparées : les lignes de facture Yooz n'ont pas de quantité (ni dans la spec, ni dans `InvoiceLine`).
+- **Sévérité** : `blocking` (flux 1 : une facture en écart avec sa commande est mise de côté).
+- **Seuil** : au moins 90 % des `AMOUNT_MISMATCH` injectés détectés ; zéro faux positif.
+- **Exemple** : commande PO-0001, deux lignes de 600,00 et 400,00 HT (TTC 1 200,00) ; facture à 1 210,00 TTC : « TTC facturé 1210.00, commandé 1200.00, écart +10.00 ».
 
 ## Évolution
 

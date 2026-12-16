@@ -21,6 +21,7 @@ Sources et licences : [SOURCE.md](SOURCE.md). Sans `make sources`, les fournisse
 | --- | --- | --- | --- | --- |
 | `suppliers.json` | Fournisseurs | IFS | 20 | 5 000 |
 | `purchase_orders.json` | Commandes d'achat | IFS | 60 | 15 000 |
+| `purchase_order_lines.json` | Lignes de commande (montants AdventureWorks, quantité 1) | IFS | 138 | 33 198 |
 | `supplier_invoices.json` | Factures fournisseurs | Yooz | 50 | 12 000 |
 | `employees.json` | Collaborateurs | Lucca | 40 | 10 000 |
 | `projects.json` | Projets (1 projet client + 1 sous-projet par client) | Progessi | 8 | 100 |
@@ -33,7 +34,8 @@ Le profil `full` se génère en quelques secondes (environ 60 Mo de JSON). Les p
 - Fournisseurs : raisons sociales SIRENE (sociétés actives, catégorie juridique 5xxx), pays FR.
 - Collaborateurs : prénoms et noms Faker `fr_FR`. Emails `prenom.nom.0001@exemple.invalid`, téléphones dans la plage ARCEP réservée à la fiction (06 39 98 xx xx, d'où 10 000 collaborateurs au plus).
 - Chaque facture correspond à une seule commande ; une partie des commandes n'est pas facturée. La facture porte le fournisseur de sa commande.
-- Lignes de facture : nombre de lignes et montants copiés d'une commande AdventureWorks tirée au hasard (1 à 30 lignes, de 37 à 249 420 par ligne). Montant HT = somme des lignes, TVA à 20 %, TTC = HT + TVA.
+- Lignes de commande : nombre de lignes et montants copiés d'une commande AdventureWorks tirée au hasard ; TTC = HT + TVA à 20 %, arrondie par ligne.
+- Lignes de facture : exactement les lignes de la commande facturée (1 à 30 lignes, de 37 à 249 420 par ligne). Montant HT = somme des lignes, TVA à 20 %, TTC = HT + TVA.
 - Les commandes sont passées entre le 01/08 et le 30/09/2026. Une facture est émise 5 à 30 jours après sa commande, avec une échéance à 30 jours.
 - Les temps sont saisis à partir du 05/10/2026, sur les jours ouvrés, entre 7 h et 8 h par jour, sur 1 ou 2 sous-projets par collaborateur.
 - Date d'extraction fixe (`extracted_at` = 2026-11-02T06:00Z). Aucune date du jeu n'est postérieure à l'extraction.

@@ -1,6 +1,6 @@
 """Quality rules on silver records (docs/QUALITY_RULES.md).
 
-Q-DUP (DL-55), Q-AMOUNT, Q-MISSING, Q-HOURS (DL-57), Q-ORPHAN, Q-NO-PO (DL-56). Input: silver records as dicts (JSON
+Q-DUP (DL-55), Q-AMOUNT, Q-MISSING, Q-HOURS (DL-57), Q-ORPHAN, Q-NO-PO (DL-56), Q-PO-GAP (DL-58). Input: silver records as dicts (JSON
 form, before contract validation), keyed by object name like the synthetic dataset.
 """
 
@@ -182,6 +182,38 @@ def detect_invoices_without_po(dataset: Dataset) -> Iterator[Anomaly]:
             yield _anomaly("Q-NO-PO", obj, record, field, BLOCKING, detail)
 
 
+def detect_po_gaps(dataset: Dataset) -> Iterator[Anomaly]:
+    """Q-PO-GAP: invoice totals differ from the lines of its purchase order.
+
+    HT within 0.01; TTC within 0.01 per order line (VAT rounded per line in the order, on the
+    total in the invoice). Quantities cannot be compared: Yooz invoice lines carry none.
+    """
+    obj = "supplier_invoices"
+    if obj not in dataset or "purchase_order_lines" not in dataset:
+        return
+    lines: dict[str, list[Record]] = {}
+    for line in dataset["purchase_order_lines"]:
+        lines.setdefault(str(line.get("purchase_order_datalift_id")), []).append(line)
+    for record in dataset[obj]:
+        order_lines = lines.get(str(record.get("purchase_order_datalift_id")))
+        if not order_lines:
+            continue  # Q-NO-PO
+        checks = (
+            ("net_curr_amount", "net_amt_curr", "HT", TOLERANCE),
+            ("gross_curr_amount", "gross_amt_curr", "TTC", TOLERANCE * len(order_lines)),
+        )
+        for field, order_field, label, tolerance in checks:
+            invoiced = _decimal(record.get(field))
+            ordered = [_decimal(line.get(order_field)) for line in order_lines]
+            if invoiced is None or None in ordered:
+                continue
+            total = sum(ordered, Decimal(0))
+            gap = invoiced - total
+            if abs(gap) > tolerance:
+                detail = f"{label} facturé {invoiced}, commandé {total}, écart {gap:+}"
+                yield _anomaly("Q-PO-GAP", obj, record, field, BLOCKING, detail)
+
+
 DETECTORS = (
     detect_duplicates,
     detect_amounts,
@@ -189,6 +221,7 @@ DETECTORS = (
     detect_hours,
     detect_orphans,
     detect_invoices_without_po,
+    detect_po_gaps,
 )
 
 

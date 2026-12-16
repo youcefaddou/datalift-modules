@@ -75,7 +75,7 @@ def test_files_without_defects_are_identical_to_the_clean_dataset(
     built: Path, tmp_path: Path
 ) -> None:
     write(generate(SEED), tmp_path)
-    for name in ("suppliers", "purchase_orders", "projects"):
+    for name in ("suppliers", "purchase_orders", "purchase_order_lines", "projects"):
         assert (built / f"{name}.json").read_bytes() == (tmp_path / f"{name}.json").read_bytes()
 
 

@@ -7,7 +7,15 @@ from decimal import Decimal
 
 import pytest
 
-from contracts.v1 import Employee, Project, PurchaseOrder, Supplier, SupplierInvoice, TimeEntry
+from contracts.v1 import (
+    Employee,
+    Project,
+    PurchaseOrder,
+    PurchaseOrderLine,
+    Supplier,
+    SupplierInvoice,
+    TimeEntry,
+)
 from synthetic_data.generator import (
     EMAIL_DOMAIN,
     EXTRACTED_AT,
@@ -23,6 +31,7 @@ from synthetic_data.sources import load_aw_orders
 MODELS = {
     "suppliers": Supplier,
     "purchase_orders": PurchaseOrder,
+    "purchase_order_lines": PurchaseOrderLine,
     "supplier_invoices": SupplierInvoice,
     "employees": Employee,
     "projects": Project,
@@ -183,3 +192,16 @@ def test_write_creates_one_file_per_object(dataset, tmp_path):
     assert {p.stem for p in paths} == set(MODELS)
     for path in paths:
         assert len(json.loads(path.read_text(encoding="utf-8"))) == len(dataset[path.stem])
+
+
+def test_each_invoice_bills_exactly_its_order_lines(dataset):
+    lines = {}
+    for line in dataset["purchase_order_lines"]:
+        lines.setdefault(line.purchase_order_datalift_id, []).append(line)
+    assert set(lines) == {o.datalift_id for o in dataset["purchase_orders"]}
+    for invoice in dataset["supplier_invoices"]:
+        order_lines = lines[invoice.purchase_order_datalift_id]
+        assert [i.net_curr_amount for i in invoice.lines] == [o.net_amt_curr for o in order_lines]
+        # VAT rounded on the invoice total vs per order line: up to 0.01 per line.
+        gap = abs(invoice.gross_curr_amount - sum(o.gross_amt_curr for o in order_lines))
+        assert gap <= Decimal("0.01") * len(order_lines)

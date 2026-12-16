@@ -15,6 +15,7 @@ from pipelines.quality import (
     detect_invoices_without_po,
     detect_missing,
     detect_orphans,
+    detect_po_gaps,
 )
 from synthetic_data.build_defects import inject
 from synthetic_data.defects import DefectType
@@ -198,3 +199,33 @@ def test_invoice_without_or_with_unknown_purchase_order():
         ],
     }
     assert [a.record_id for a in detect_invoices_without_po(data)] == ["none", "unknown"]
+
+
+def test_po_gap_detects_most_amount_mismatches(defective):
+    dataset, defects = defective
+    flagged = {a.record_id for a in detect_po_gaps(dataset)}
+    expected = [d["record_id"] for d in defects if d["defect_type"] == DefectType.AMOUNT_MISMATCH]
+    assert sum(r in flagged for r in expected) / len(expected) >= THRESHOLD
+
+
+def test_po_gap_gives_both_amounts_and_tolerates_per_line_rounding():
+    po_lines = [
+        {"purchase_order_datalift_id": "PO1", "net_amt_curr": "600.00", "gross_amt_curr": "720.00"},
+        {"purchase_order_datalift_id": "PO1", "net_amt_curr": "400.00", "gross_amt_curr": "480.00"},
+    ]
+    invoice = {
+        "datalift_id": "i",
+        "purchase_order_datalift_id": "PO1",
+        "net_curr_amount": "1000.00",
+        "gross_curr_amount": "1200.00",
+    }
+    rounded = {**invoice, "datalift_id": "r", "gross_curr_amount": "1200.02"}
+    shifted = {**invoice, "datalift_id": "s", "gross_curr_amount": "1210.00"}
+    no_po = {**invoice, "datalift_id": "n", "purchase_order_datalift_id": None}
+    data = {
+        "supplier_invoices": [invoice, rounded, shifted, no_po],
+        "purchase_order_lines": po_lines,
+    }
+    [anomaly] = detect_po_gaps(data)
+    assert (anomaly.record_id, anomaly.field) == ("s", "gross_curr_amount")
+    assert anomaly.detail == "TTC facturé 1210.00, commandé 1200.00, écart +10.00"
