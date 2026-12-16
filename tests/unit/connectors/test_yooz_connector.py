@@ -14,6 +14,7 @@ from contracts.connector import (
     SourceUnavailableError,
     UnknownObjectTypeError,
 )
+from contracts.connector_contract import assert_read_contract
 from mocks.yooz.app import APPLICATION_ID, PASSWORD, SEED, USERNAME, create_app
 
 ROWS = next(iter(SEED["data"].values()))
@@ -23,6 +24,10 @@ def connector(**kwargs) -> YoozConnector:
     options = {"username": USERNAME, "password": PASSWORD, "application_id": APPLICATION_ID}
     options |= kwargs
     return YoozConnector("http://testserver", client=TestClient(create_app()), **options)
+
+
+def test_passes_the_read_contract():
+    assert_read_contract(connector(), SUPPLIER_INVOICE, "yoozNumber")
 
 
 def test_reads_every_invoice_with_its_order_number():

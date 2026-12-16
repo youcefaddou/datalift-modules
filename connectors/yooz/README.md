@@ -43,4 +43,4 @@ Délai de 10 s par appel, 2 nouvelles tentatives sur erreur de connexion.
 
 ## Tests
 
-`uv run pytest -q tests/unit/connectors/test_yooz_connector.py` : contre le mock Yooz en mémoire, sans réseau. Le harnais `contracts/connector_contract.py` n'est pas utilisé : il exige l'écriture.
+`uv run pytest -q tests/unit/connectors/test_yooz_connector.py` : contre le mock Yooz en mémoire, sans réseau. Le connecteur passe `assert_read_contract` (`contracts/connector_contract.py`, ADR-012).

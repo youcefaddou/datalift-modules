@@ -15,7 +15,7 @@
 
 ## Prochaine étape
 
-- DL-50 fait : `connectors/yooz/` (jeton, pagination, incrémental, erreurs). Suite : DL-52 (bronze PostgreSQL).
+- DL-50 fait : `connectors/yooz/` (jeton, pagination, incrémental, erreurs). ADR-012 : harnais `assert_read_contract` pour les connecteurs sources (Lucca, Progessi). Suite : DL-52 (bronze).
 - DL-49 : charger les données v2 dans les mocks Yooz, Lucca, IFS (après DL-47, DL-48).
 - Sprint 2 : chacun choisit ses tickets (Youcef : DL-43, 48, 49, 50, 52, 55, 57 ; Aida : DL-47, 51). Libres : DL-54, 56, 58, 59, 60, 118.
 - Yasser : déploiement VPS (`make up`, `docker stats`), puis adopter l'ADR-009.
