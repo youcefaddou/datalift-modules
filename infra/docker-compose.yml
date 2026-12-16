@@ -1,5 +1,7 @@
 # Stack for local workstations and the Hetzner CPX12 VPS (2 GB RAM), see ADR-009.
-# Ports are bound to 127.0.0.1: on the VPS, reach them through an SSH tunnel.
+# Ports are bound to 127.0.0.1, never 0.0.0.0 (Docker bypasses ufw). On the VPS, reach them
+# through an SSH tunnel (ADR-016): ssh -N -L 15432:127.0.0.1:5432 -L 18069:127.0.0.1:8069 <user>@<vps>
+# then PostgreSQL is on localhost:15432 and Odoo on http://localhost:18069.
 # Sum of mem_limit stays under ~1.6 GB to leave room for the OS and Docker.
 
 x-mock: &mock
