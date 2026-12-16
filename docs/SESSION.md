@@ -7,7 +7,7 @@
 
 ## Où on en est
 
-- Mocks : IFS, Progessi, Yooz (DL-46), Lucca (DL-47, Aida, fusionné), Odoo. Orchestration : Airflow retenu (ADR à écrire, DL-70).
+- Mocks : IFS, Progessi, Yooz (DL-46), Lucca (DL-47, Aida, fusionné), Odoo. Orchestration : Airflow (ADR-015, proposée).
 - DL-49 en cours (Youcef) : données synthétiques v2. AdventureWorks (lignes de facture), Faker `fr_FR` (collaborateurs), SIRENE stock du 01/12/2026 (raisons sociales, personnes morales 5xxx). Profils `small` (CI) et `full` (10 000 collaborateurs, 5 000 fournisseurs, 50 000 temps). Voir `synthetic_data/SOURCE.md`. `DATA_POLICY.md` mis à jour.
 - Oral validé (16/12). Jira : DL-114 fermé, DL-70 « Airflow ou Dagster ». Stack : PostgreSQL seul (ADR-010).
 - Qualité : `docs/QUALITY_RULES.md` (DL-43) ; `pipelines/quality.py` : doublons, incohérences, orphelins, sans commande, écart facture/commande (DL-55, 57, 56, 58), 100 % détectés. ADR-013 : `PurchaseOrderLine` (contrats 1.1.0). Rapport v1 (DL-59) : `make quality-report` → `reports/qualite/` (HTML, CSV, JSON).
@@ -23,18 +23,17 @@
 
 ## Points ouverts
 
-- `.env.example` (non modifiable par Claude) : OpenRouter, `POSTGRES_PASSWORD`, `ODOO_DB_PASSWORD`, `YOOZ_MOCK_*`, `YOOZ_BASE_URL`, `YOOZ_USERNAME`, `YOOZ_PASSWORD`, `YOOZ_APPLICATION_ID` ; retirer Hugging Face.
 - Jira : sortir DL-93 (terminé) du sprint 6 ; DL-91 « quota GPU » à reformuler en crédit OpenRouter.
 - Chaque poste : `make sources` (~1 Go) ; sans lui, fournisseurs Faker. Raisons sociales SIRENE avec nom de personne acceptées pour l'instant.
 - Branches distantes `feat/DL-34`, `feat/dl-34`, `feat/DL-48-mocks-ifs-progessi` : à supprimer si plus utilisées.
+- Poste de Youcef : conteneurs Podman `dl-odoo` (Odoo 19, http://localhost:8069, base `datalift`, 50 factures v2) et `dl-odoo-db` laissés ouverts ; arrêt : `podman stop dl-odoo dl-odoo-db`.
 - SIREN/SIRET dans `Supplier` : ADR si besoin. Quantités non rapprochées (Yooz n'en a pas).
-- OpenRouter : compte, crédit, clé avec limite. FORTIL : valider Odoo et Personio.
-- Décisions en attente : orchestration (DL-70), interface (DL-62), fine-tuning (M2).
+- OpenRouter : compte, crédit, clé. FORTIL : valider Odoo et Personio. ADR-015 Airflow (DL-70) proposée, à valider. En attente : interface (DL-62), fine-tuning (M2).
 - Poste WSL de Yannis : `uv sync` derrière le proxy avec `SSL_CERT_FILE` ; `documentation/` ignoré en local.
 
 ## Fichiers touchés récemment
 
-- `synthetic_data/` (`sources.py`, `generator.py`, `SOURCE.md`, `sources/aw_order_lines.csv`), `tests/unit/synthetic_data/`, `docs/DATA_POLICY.md`
-- `mocks/yooz/`, `tests/unit/mocks/test_yooz_mock.py`, `mocks/specs/yooz/SOURCE.md`, `Makefile`, `infra/docker-compose.yml`
+- `connectors/odoo/`, `mocks/odoo/`, `synthetic_data/load_odoo.py`, `synthetic_data/mock_data.py`, `mocks/ifs/` (temps), ADR-014
+- `pipelines/` (bronze, silver, quality, quality_report), `contracts/v1/purchase_order_line.py` (ADR-013), `.env.example`
 
 Tests : `make test` (ou `uv run pytest -q`) ; bronze : `DATALIFT_TEST_DATABASE_URL` (voir `pipelines/README.md`)

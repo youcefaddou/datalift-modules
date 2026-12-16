@@ -48,4 +48,4 @@ Version de travail. Le dossier d'architecture complet est tenu par le chef de pr
 
 ## Décisions
 
-Voir `docs/decisions/`. Décisions en attente : orchestration, interface.
+Voir `docs/decisions/`. Décisions : orchestration Airflow (ADR-015), interface en attente (DL-62).
