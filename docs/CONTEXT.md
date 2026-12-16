@@ -10,7 +10,7 @@ Plateforme d'intégration de données assistée par IA, inspirée de Palantir :
 
 1. **Connecter** les logiciels via leurs API.
 2. **Réunir** les données dans un modèle commun (ontologie : Fournisseur, Facture, Collaborateur, Temps..., indépendamment des logiciels).
-3. **Demander** en langage naturel : "envoie les factures validées de Yooz vers IFS".
+3. **Demander** en langage naturel : "envoie les factures fournisseurs validées d'Odoo vers IFS".
 4. **Valider** : l'IA propose le flux et les correspondances, un humain valide.
 5. **Exécuter et superviser** : exécution, contrôles, réconciliation, alertes.
 6. **Interroger** : poser des questions qui croisent plusieurs logiciels, grâce aux liens entre objets du modèle commun.
@@ -29,7 +29,8 @@ La migration d'un logiciel à un autre est un cas particulier : un flux exécut�
 
 | Plateforme | Domaine | Rôle en M1 |
 | --- | --- | --- |
-| Yooz | Factures fournisseurs | Source du flux 1 |
+| Odoo (Facturation) | Factures fournisseurs | Source du flux 1 (ADR-014, à la place de Yooz) |
+| Yooz | Factures fournisseurs | Catalogue et API simulée (ancienne source du flux 1) |
 | IFS | ERP | Cible des 3 flux |
 | Lucca | SIRH | Source du flux 2, outil maître des collaborateurs |
 | Progessi | Gestion d'affaires | Source du flux 3 (feuilles de temps) |
@@ -42,7 +43,7 @@ La migration d'un logiciel à un autre est un cas particulier : un flux exécut�
 
 | Flux | Objet | Priorité | Dépendance |
 | --- | --- | --- | --- |
-| Flux 1 : Yooz vers IFS | Factures fournisseurs rapprochées des commandes d'achat | Indispensable | Fournisseurs et commandes présents dans IFS |
+| Flux 1 : Odoo vers IFS | Factures fournisseurs rapprochées des commandes d'achat | Indispensable | Fournisseurs et commandes présents dans IFS |
 | Flux 2 : Lucca vers IFS | Collaborateurs : créations, modifications, départs | Indispensable | Aucune |
 | Flux 3 : Progessi vers IFS | Feuilles de temps validées | Important | Flux 2 : le collaborateur doit exister dans IFS |
 

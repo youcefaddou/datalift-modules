@@ -132,6 +132,64 @@ def yooz_invoice(row: BronzeRow, resolver: Resolver) -> list[CommonModel]:
     return [invoice, *lines]
 
 
+def _odoo(value: Any) -> Any:
+    """Odoo returns False for an empty field."""
+    return None if value is False else value
+
+
+def odoo_invoice(row: BronzeRow, resolver: Resolver) -> list[CommonModel]:
+    """One posted Odoo vendor bill (ADR-014) -> SupplierInvoice and its InvoiceLine objects.
+
+    Vendor = `partner_ref` (IFS SupplierId); purchase order = `invoice_origin` (IFS OrderNo).
+    """
+    raw = row.payload
+    source_id = row.source_id
+    invoice_id = resolver.resolve("supplier_invoice", "odoo", source_id)
+    supplier_code = _odoo(raw.get("partner_ref"))
+    order_no = _odoo(raw.get("invoice_origin"))
+    lines = []
+    for item, line in enumerate(raw.get("lines") or [], start=1):
+        line_source_id = f"{source_id}-{line['id']}"
+        lines.append(
+            InvoiceLine(
+                **_lineage(
+                    resolver.resolve("invoice_line", "odoo", line_source_id),
+                    "odoo",
+                    line_source_id,
+                    row.extracted_at,
+                ),
+                item_id=item,
+                description=_odoo(line.get("name")),
+                net_curr_amount=_decimal(line.get("price_subtotal")),
+                supplier_invoice_datalift_id=invoice_id,
+            )
+        )
+    invoice = SupplierInvoice(
+        **_lineage(invoice_id, "odoo", source_id, row.extracted_at),
+        company=(_odoo(raw.get("company_id")) or [None, None])[1],
+        invoice_id=raw.get("id"),
+        identity=supplier_code,
+        invoice_no=_odoo(raw.get("ref")),
+        invoice_date=_odoo(raw.get("invoice_date")),
+        currency=(_odoo(raw.get("currency_id")) or [None, None])[1],
+        due_date=_odoo(raw.get("invoice_date_due")),
+        net_curr_amount=_decimal(raw.get("amount_untaxed")),
+        vat_curr_amount=_decimal(raw.get("amount_tax")),
+        gross_curr_amount=_decimal(raw.get("amount_total")),
+        objstate=_odoo(raw.get("state")),
+        supplier_datalift_id=resolver.resolve(
+            "supplier", "odoo", str(supplier_code), shared_key=supplier_code
+        ),
+        purchase_order_datalift_id=(
+            resolver.resolve("purchase_order", "odoo", order_no, shared_key=order_no)
+            if order_no
+            else None
+        ),
+        lines=lines,
+    )
+    return [invoice, *lines]
+
+
 def lucca_employee(row: BronzeRow, resolver: Resolver) -> list[CommonModel]:
     """One Lucca employee -> Employee. The employee number is the IFS EmpNo (matricule)."""
     raw = row.payload
@@ -156,6 +214,7 @@ def lucca_employee(row: BronzeRow, resolver: Resolver) -> list[CommonModel]:
 Converter = Callable[[BronzeRow, Resolver], list[CommonModel]]
 CONVERTERS: dict[tuple[str, str], Converter] = {
     ("yooz", "supplier_invoice"): yooz_invoice,
+    ("odoo", "supplier_invoice"): odoo_invoice,
     ("lucca", "employee"): lucca_employee,
 }
 

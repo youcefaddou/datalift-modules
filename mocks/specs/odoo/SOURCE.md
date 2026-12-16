@@ -1,6 +1,6 @@
 # Source de la spécification
 
-- Éditeur : Odoo S.A. (Odoo Community, module Notes de frais `hr_expense`) ; remplace Notilus, voir `docs/decisions/ADR-007-odoo-remplace-notilus.md`
+- Éditeur : Odoo S.A. (Odoo Community) : Facturation (`account`, source du flux 1, ADR-014) et Notes de frais (`hr_expense`, remplace Notilus, ADR-007)
 - Format : API externe officielle d'Odoo, documentée publiquement (pas de fichier OpenAPI : Odoo génère une documentation dynamique par instance)
 - Lien vers la documentation officielle : https://www.odoo.com/documentation/19.0/developer/reference/external_api.html ; modèle : https://github.com/odoo/odoo/tree/master/addons/hr_expense (licence LGPL-3)
 - Date de récupération : 2026-10-15
@@ -14,6 +14,16 @@
 - Corps : objet JSON avec `ids`, `context` (optionnel) et les paramètres nommés de la méthode (`domain`, `fields`…). Pas d'arguments positionnels.
 - Réponse : 200 et la valeur de retour en JSON ; erreur 4xx/5xx avec `name`, `message`, `arguments`, `context`, `debug` (exemple : 401 « Invalid apikey »).
 - XML-RPC / JSON-RPC (`/xmlrpc`, `/xmlrpc/2`, `/jsonrpc`) : dépréciés, retirés dans Odoo 22 (automne 2028). On utilise JSON-2.
+
+## Périmètre utile, flux 1 : factures fournisseurs vers IFS (ADR-014)
+
+Vérifié sur un vrai Odoo 19.0 (16/12/2026) :
+
+- `account.move` (domaine `move_type = in_invoice`, `state = posted`) : `name` (`BILL/AAAA/MM/NNNN`), `ref` (numéro de facture du fournisseur), `partner_id` (`[id, nom]`), `invoice_date`, `invoice_date_due`, `invoice_origin` (document d'origine : numéro de commande IFS), `currency_id` (`[id, "EUR"]`), `amount_untaxed`, `amount_tax`, `amount_total` (nombres), `company_id`, `write_date` (`AAAA-MM-JJ HH:MM:SS`, UTC). Champ vide : `false`.
+- `account.move.line` (`display_type = product`) : `move_id`, `sequence`, `name`, `quantity`, `price_unit`, `price_subtotal`, `price_total`, `tax_ids`.
+- `res.partner` : `ref` (référence interne = `SupplierId` IFS).
+- Erreurs : 401 `Invalid apikey` ou `User not authenticated…`, 404 `the model '…' does not exist`, 500 `Invalid field … in condition …`.
+- Accès : l'API externe sur Odoo Online demande l'offre « Custom » ; on utilise Odoo Community auto-hébergé.
 
 ## Périmètre utile (flux M2 : notes de frais vers IFS)
 

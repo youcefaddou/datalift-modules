@@ -11,7 +11,7 @@ Ce dépôt contient les modules développés par l'équipe Ydays : connecteurs, 
 ## M1 en bref
 
 - **Catalogue** : Yooz, IFS, Lucca, Progessi, TeamTailor, Personio (remplace eTemptation), Odoo Notes de frais (remplace Notilus), Sage.
-- **Flux exécutés**, tous vers IFS : factures Yooz, collaborateurs Lucca, feuilles de temps Progessi.
+- **Flux exécutés**, tous vers IFS : factures fournisseurs Odoo (ADR-014), collaborateurs Lucca, feuilles de temps Progessi.
 
 Vue d'ensemble : [docs/vulgarisation.md](docs/vulgarisation.md). Détails : [docs/CONTEXT.md](docs/CONTEXT.md).
 

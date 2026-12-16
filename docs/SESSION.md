@@ -7,16 +7,16 @@
 
 ## Où on en est
 
-- DL-46 (Yannis) poussé sur `develop` : mock Yooz (`mocks/yooz/`, port 8003, service `mock-yooz`), jeton Keycloak, `dataReports` paginés. Option A : les commandes d'achat sont lues dans IFS (Yooz ne les expose pas), chaque facture porte `YZ_ORDER_NUMBER_YZ_INVOICE` (voir `mocks/specs/yooz/SOURCE.md`).
+- Mocks : IFS, Progessi, Yooz (DL-46), Lucca (DL-47, Aida, fusionné), Odoo. Orchestration : Airflow retenu (ADR à écrire, DL-70).
 - DL-49 en cours (Youcef) : données synthétiques v2. AdventureWorks (lignes de facture), Faker `fr_FR` (collaborateurs), SIRENE stock du 01/12/2026 (raisons sociales, personnes morales 5xxx). Profils `small` (CI) et `full` (10 000 collaborateurs, 5 000 fournisseurs, 50 000 temps). Voir `synthetic_data/SOURCE.md`. `DATA_POLICY.md` mis à jour.
 - Oral validé (16/12). Jira : DL-114 fermé, DL-70 « Airflow ou Dagster ». Stack : PostgreSQL seul (ADR-010).
 - Qualité : `docs/QUALITY_RULES.md` (DL-43) ; `pipelines/quality.py` : doublons, incohérences, orphelins, sans commande, écart facture/commande (DL-55, 57, 56, 58), 100 % détectés. ADR-013 : `PurchaseOrderLine` (contrats 1.1.0). Rapport v1 (DL-59) : `make quality-report` → `reports/qualite/` (HTML, CSV, JSON).
-- Chaîne flux 1 : connecteur Yooz (DL-50) → bronze (DL-52) → silver + `silver_identity_map` (DL-54, Yooz et Lucca).
+- Flux 1 = Odoo vers IFS (ADR-014, Yooz reste au catalogue). Odoo 19 réel + API simulée `mocks/odoo` (:8005), `make load-odoo`, connecteur Odoo (DL-124, DL-125). Chaîne : connecteur → bronze → silver + `silver_identity_map` → qualité → rapport.
 
 ## Prochaine étape
 
 - ADR-012 : `assert_read_contract` pour les connecteurs sources (Lucca DL-51, Progessi DL-94).
-- DL-49 : charger les données v2 dans les mocks Yooz, Lucca, IFS (après DL-47, DL-48).
+- Suite Youcef : DL-48 (temps IFS, projection `TimeCardManagerHandling` confirmée, contenu reconstitué), DL-49 (v2 dans les mocks IFS, Lucca).
 - Sprint 2 : chacun choisit ses tickets. Youcef a fini DL-43, 50, 52, 54 à 59. Libres : DL-60, 118.
 - Yasser : déploiement VPS (`make up`, `docker stats`), puis adopter l'ADR-009.
 - DL-48 : saisie des temps IFS (`TimeCardManagerHandling`), quand Youcef aura accès à IFS.

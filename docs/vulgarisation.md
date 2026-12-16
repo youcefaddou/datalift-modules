@@ -4,7 +4,7 @@
 
 ## Le problème
 
-Une entreprise de 50 à 200 personnes utilise une dizaine de logiciels métier : factures fournisseurs (Yooz), RH (Lucca), feuilles de temps (Progessi), ERP (IFS), comptabilité, recrutement, notes de frais.
+Une entreprise de 50 à 200 personnes utilise une dizaine de logiciels métier : factures fournisseurs (Odoo), RH (Lucca), feuilles de temps (Progessi), ERP (IFS), comptabilité, recrutement, notes de frais.
 
 Ces logiciels échangent mal leurs données. En pratique, on ressaisit à la main, on passe par des exports Excel ou par des scripts fragiles. C'est lent et source d'erreurs.
 
@@ -14,7 +14,7 @@ DataLift est une plateforme web d'intégration de données assistée par IA, ins
 
 1. **Connecter** les logiciels via leurs API, avec un connecteur par logiciel.
 2. **Unifier** les données dans un modèle commun : une définition unique de Facture, Fournisseur, Collaborateur, Feuille de temps, indépendante du logiciel source. C'est l'équivalent de l'ontologie chez Palantir. Le modèle décrit aussi les liens entre objets (une facture est liée à sa commande et à son fournisseur) et les actions possibles (envoyer une facture vers IFS, avec ses règles).
-3. **Recevoir une demande en langage naturel**, par exemple : « envoie les factures validées de Yooz vers IFS ».
+3. **Recevoir une demande en langage naturel**, par exemple : « envoie les factures fournisseurs validées d'Odoo vers IFS ».
 4. **Proposer puis faire valider** : l'IA propose le flux, les correspondances de champs et les transformations, avec un score de confiance. Un humain relit et valide. Aucun flux ne s'exécute sans validation enregistrée.
 5. **Exécuter et superviser** : transfert des données, contrôles, réconciliation, alertes.
 6. **Interroger** les données de plusieurs logiciels à la fois, par exemple : « quels collaborateurs ont des temps dans Progessi mais n'existent pas encore dans IFS ? ». Aucun logiciel ne sait répondre seul à ce type de question.
@@ -60,7 +60,7 @@ Détails : [ADR-005](decisions/ADR-005-ontologie-liens-actions.md) (ontologie) e
 
 | Flux               | Données                                            | Règle métier                                                               |
 | ------------------ | --------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1. Yooz → IFS     | Factures fournisseurs                               | Une facture sans commande, ou en écart avec sa commande, est mise de côté |
+| 1. Odoo → IFS     | Factures fournisseurs                               | Une facture sans commande, ou en écart avec sa commande, est mise de côté |
 | 2. Lucca → IFS    | Collaborateurs (arrivées, modifications, départs) | Lucca fait foi                                                               |
 | 3. Progessi → IFS | Feuilles de temps validées                         | Le collaborateur doit exister dans IFS : le flux 2 passe avant               |
 

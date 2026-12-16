@@ -181,3 +181,35 @@ def test_identity_map_links_yooz_supplier_codes(conn):
         "ON m.datalift_id = i.supplier_datalift_id WHERE m.source_id = 'SUP-0001'",
     )
     assert invoices_of_sup1 == 2
+
+
+# --- Odoo (ADR-014) ----------------------------------------------------------------------
+
+
+def test_odoo_bill_becomes_invoice_with_the_same_supplier_id_as_ifs():
+    from connectors.odoo.connector import OdooConnector
+    from mocks.odoo.app import API_KEY, build_store
+    from mocks.odoo.app import create_app as create_odoo
+    from pipelines.silver import odoo_invoice
+
+    odoo = OdooConnector(
+        "http://testserver", API_KEY, client=TestClient(create_odoo(build_store()))
+    )
+    bill = next(odoo.read("supplier_invoice"))
+    resolver = Resolver()
+    invoice, *lines = odoo_invoice(bronze(bill, str(bill["id"])), resolver)
+    assert isinstance(invoice, SupplierInvoice) and invoice.source_system == "odoo"
+    assert (invoice.invoice_no, invoice.identity, invoice.currency) == (
+        bill["ref"],
+        bill["partner_ref"],
+        "EUR",
+    )
+    assert invoice.net_curr_amount == sum(line.net_curr_amount for line in lines)
+    from_ifs = resolver.resolve(
+        "supplier", "ifs", bill["partner_ref"], shared_key=bill["partner_ref"]
+    )
+    assert invoice.supplier_datalift_id == from_ifs
+    po_from_ifs = resolver.resolve(
+        "purchase_order", "ifs", bill["invoice_origin"], shared_key=bill["invoice_origin"]
+    )
+    assert invoice.purchase_order_datalift_id == po_from_ifs

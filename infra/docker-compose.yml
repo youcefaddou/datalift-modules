@@ -65,8 +65,16 @@ services:
       LUCCA_MOCK_CLIENT_SECRET: ${LUCCA_MOCK_CLIENT_SECRET:-datalift-mock-secret}
     ports: ["127.0.0.1:8004:8004"]
 
-  # Odoo Community, Expenses module only (ADR-007). Shares the postgres instance.
-  # First run: docker compose run --rm odoo odoo -d odoo -i hr_expense --stop-after-init
+  # JSON-2 API mock of Odoo vendor bills, for workstations without a real Odoo (ADR-014).
+  mock-odoo:
+    <<: *mock
+    command: uvicorn mocks.odoo.app:app --host 0.0.0.0 --port 8005
+    environment:
+      ODOO_MOCK_API_KEY: ${ODOO_MOCK_API_KEY:-datalift-mock-key}
+    ports: ["127.0.0.1:8005:8005"]
+
+  # Odoo Community: Invoicing (flow 1 source, ADR-014) and Expenses (ADR-007). Shares postgres.
+  # First run: make odoo
   odoo:
     image: odoo:19
     restart: unless-stopped
