@@ -35,7 +35,7 @@ Portée nécessaire côté Lucca : `employees.readonly`.
 ```python
 from connectors.lucca.connector import EMPLOYEE, LuccaConnector
 
-connector = LuccaConnector.from_env()                      # lecture complète
+connector = LuccaConnector.from_env()  # lecture complète
 connector = LuccaConnector.from_env(last_execution=since)  # lecture incrémentale
 for employee in connector.read(EMPLOYEE):
     ...
