@@ -52,8 +52,8 @@ def ctx(**kw) -> ActionContext:
 # Links -------------------------------------------------------------------------
 
 
-def test_six_links_with_existing_join_fields() -> None:
-    assert len(LINKS) == 6
+def test_seven_links_with_existing_join_fields() -> None:
+    assert len(LINKS) == 7
     for link in LINKS:
         assert link.fk_field in link.fk_model.model_fields, link
         assert link.cardinality in {"N:1", "1:N"} and link.match_on, link

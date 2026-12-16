@@ -1,26 +1,24 @@
 import pytest
 
-from connectors.config import lucca_credentials, progessi_credentials, yooz_credentials
+from connectors.config import required_secret
+from contracts.connector import AuthenticationError
 
 
-@pytest.mark.parametrize(
-    ("variable", "loader"),
-    [
-        ("YOOZ_API_KEY", yooz_credentials),
-        ("LUCCA_API_KEY", lucca_credentials),
-        ("PROGESSI_API_KEY", progessi_credentials),
-    ],
-)
-def test_connector_credentials_are_loaded_from_environment(
-    monkeypatch: pytest.MonkeyPatch, variable: str, loader
-) -> None:
-    monkeypatch.setenv(variable, "injected-test-value")
-    assert loader().api_key == "injected-test-value"
-
-
-def test_missing_connector_credential_fails_without_exposing_a_value(
+def test_required_secret_reads_a_non_empty_environment_value(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("YOOZ_API_KEY", raising=False)
-    with pytest.raises(ValueError, match="YOOZ_API_KEY"):
-        yooz_credentials()
+    monkeypatch.setenv("TEST_API_SECRET", "injected-test-value")
+    assert required_secret("TEST_API_SECRET") == "injected-test-value"
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_required_secret_rejects_missing_or_empty_values(
+    monkeypatch: pytest.MonkeyPatch, value: str | None
+) -> None:
+    if value is None:
+        monkeypatch.delenv("TEST_API_SECRET", raising=False)
+    else:
+        monkeypatch.setenv("TEST_API_SECRET", value)
+
+    with pytest.raises(AuthenticationError, match="TEST_API_SECRET"):
+        required_secret("TEST_API_SECRET")

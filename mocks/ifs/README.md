@@ -12,7 +12,7 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8001/main/ifsapplicatio
 
 Authentification OAuth2 *client credentials* comme IFS (jeton valable 1 h, découverte via `/auth/realms/datalift/.well-known/openid-configuration`). Identifiants du mock modifiables par `IFS_MOCK_CLIENT_ID` / `IFS_MOCK_CLIENT_SECRET`.
 
-Collections : clients, fournisseurs, commandes d'achat et lignes, factures fournisseurs manuelles, personnes, collaborateurs, projets (détail dans `SOURCE.md`). Ajouter une collection : une entrée dans `ENTITY_SETS` (`app.py`) et ses données fictives dans `seed.json`.
+Collections : clients, fournisseurs, commandes d'achat et lignes, factures fournisseurs manuelles, personnes, collaborateurs, projets, saisies de temps (`TimeCardManagerHandling`, contenu reconstitué ; détail dans `SOURCE.md`). Ajouter une collection : une entrée dans `ENTITY_SETS` (`app.py`) et ses données fictives dans `seed.json`.
 
 `IFS_MOCK_CLIENT_SECRET` doit être injecté dans l'environnement avant le démarrage ; le mock ne définit aucun secret par défaut.
 

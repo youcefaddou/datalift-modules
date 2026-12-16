@@ -4,13 +4,16 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "httpx>=0.27",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.9,<3",
     "uvicorn>=0.32",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.27",
+    "faker>=40.69.0",
+    "jsonschema>=4.26.0",
     "pytest>=8.3",
     "ruff>=0.8",
 ]

@@ -9,6 +9,7 @@ from contracts.v1 import (
     InvoiceLine,
     Project,
     PurchaseOrder,
+    PurchaseOrderLine,
     Supplier,
     SupplierInvoice,
     TimeEntry,
@@ -19,6 +20,7 @@ MODELS = {
     for model in (
         Supplier,
         PurchaseOrder,
+        PurchaseOrderLine,
         SupplierInvoice,
         InvoiceLine,
         Employee,

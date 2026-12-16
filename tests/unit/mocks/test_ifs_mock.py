@@ -197,3 +197,42 @@ def test_error_codes_match_ifs() -> None:
         }
     }
     assert c.patch(PROJECTS, json={}).json()["error"]["code"] == "ODP_NOT_ALLOWED"
+
+
+# Time cards (flow 3 target, DL-48)
+
+TIME = f"{ROOT}/TimeCardManagerHandling.svc/TimeCardDaySet"
+TIME_STATE = "IfsApp.TimeCardManagerHandling.TimeCardDayState"
+ENTRY = {
+    "CompanyId": "DL01",
+    "EmpNo": "EMP-0002",
+    "AccountDate": "2026-10-07",
+    "ProjectId": "PRJ-0002",
+    "Hours": 7.0,
+}
+
+
+def test_time_card_written_can_be_read_back() -> None:
+    c = client()
+    created = c.post(TIME, json=ENTRY)
+    assert created.status_code == 201 and created.json()["Objstate"] == "Confirmed"
+    key = "CompanyId='DL01',EmpNo='EMP-0002',AccountDate='2026-10-07',ProjectId='PRJ-0002'"
+    assert c.get(f"{TIME}({key})").json()["Hours"] == 7.0
+    filtered = c.get(TIME, params={"$filter": f"Objstate eq {TIME_STATE}'Authorized'"}).json()
+    assert [r["AccountDate"] for r in filtered["value"]] == ["2026-10-05"]
+
+
+def test_time_card_needs_an_existing_employee_and_project() -> None:
+    c = client()
+    unknown = c.post(TIME, json={**ENTRY, "EmpNo": "EMP-9999"})
+    assert unknown.status_code == 500
+    assert "CompanyPerson.NOTEXIST" in unknown.json()["error"]["details"][0]["message"]
+    project = c.post(TIME, json={**ENTRY, "ProjectId": "PRJ-9999"})
+    assert "Project.NOTEXIST" in project.json()["error"]["details"][0]["message"]
+
+
+def test_time_card_replay_is_refused_as_existing() -> None:
+    c = client()
+    assert c.post(TIME, json=ENTRY).status_code == 201
+    again = c.post(TIME, json=ENTRY)
+    assert again.status_code == 500 and "TimeCardDay.EXIST" in again.text

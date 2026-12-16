@@ -6,5 +6,4 @@ Opérations : [à compléter depuis la spec]
 Authentification : [à compléter]
 Limites connues : [à compléter]
 
-La clé est lue depuis `PROGESSI_API_KEY` via `connectors.config.progessi_credentials()`.
-En déploiement, injecter cette variable depuis le coffre de secrets.
+Le connecteur Progessi n'est pas encore implémenté. Le mécanisme d'authentification et le nom de sa variable de configuration restent à déterminer à partir de la spécification de l'API.

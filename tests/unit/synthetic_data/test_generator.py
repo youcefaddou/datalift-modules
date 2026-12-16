@@ -1,4 +1,4 @@
-"""Tests for the synthetic dataset v1 generator (DL-37)."""
+"""Tests for the synthetic dataset generator (DL-37, v2 sources DL-49)."""
 
 import json
 from collections import Counter
@@ -7,19 +7,31 @@ from decimal import Decimal
 
 import pytest
 
-from contracts.v1 import Employee, Project, PurchaseOrder, Supplier, SupplierInvoice, TimeEntry
+from contracts.v1 import (
+    Employee,
+    Project,
+    PurchaseOrder,
+    PurchaseOrderLine,
+    Supplier,
+    SupplierInvoice,
+    TimeEntry,
+)
 from synthetic_data.generator import (
     EMAIL_DOMAIN,
     EXTRACTED_AT,
+    FICTION_PHONE_PREFIX,
+    PROFILES,
     Volumes,
     generate,
     to_json,
     write,
 )
+from synthetic_data.sources import load_aw_orders
 
 MODELS = {
     "suppliers": Supplier,
     "purchase_orders": PurchaseOrder,
+    "purchase_order_lines": PurchaseOrderLine,
     "supplier_invoices": SupplierInvoice,
     "employees": Employee,
     "projects": Project,
@@ -29,7 +41,8 @@ MODELS = {
 
 @pytest.fixture(scope="module")
 def dataset():
-    return generate()
+    # [] = Faker suppliers: the test does not depend on a local SIRENE extract.
+    return generate(supplier_names=[])
 
 
 def _dump(data):
@@ -37,11 +50,11 @@ def _dump(data):
 
 
 def test_same_seed_gives_identical_output(dataset):
-    assert _dump(generate()) == _dump(dataset)
+    assert _dump(generate(supplier_names=[])) == _dump(dataset)
 
 
 def test_other_seed_gives_different_output(dataset):
-    assert _dump(generate(seed=7)) != _dump(dataset)
+    assert _dump(generate(seed=7, supplier_names=[])) != _dump(dataset)
 
 
 def test_default_volumes(dataset):
@@ -96,9 +109,15 @@ def test_each_invoice_matches_its_own_order_and_supplier(dataset):
         assert invoice.invoice_date > order.order_date
 
 
+def test_invoice_lines_come_from_adventureworks_orders(dataset):
+    aw = {tuple(lines) for lines in load_aw_orders()}
+    for invoice in dataset["supplier_invoices"]:
+        assert tuple(line.net_curr_amount for line in invoice.lines) in aw
+
+
 def test_invoice_amounts_are_consistent(dataset):
     for invoice in dataset["supplier_invoices"]:
-        assert 1 <= len(invoice.lines) <= 3
+        assert len(invoice.lines) >= 1
         assert all(
             line.supplier_invoice_datalift_id == invoice.datalift_id for line in invoice.lines
         )
@@ -147,11 +166,25 @@ def test_extracted_at_is_fixed_utc(dataset):
             assert isinstance(o.extracted_at, datetime) and o.extracted_at.tzinfo is not None
 
 
-def test_people_data_is_obviously_fictitious(dataset):
+def test_contact_data_cannot_reach_anyone(dataset):
     for employee in dataset["employees"]:
         assert employee.email.endswith(f"@{EMAIL_DOMAIN}")
-    for supplier in dataset["suppliers"]:
-        assert "Fictif" in supplier.name
+        assert employee.email.isascii()
+        assert employee.phone_number.startswith(FICTION_PHONE_PREFIX)
+    assert len({e.phone_number for e in dataset["employees"]}) == len(dataset["employees"])
+
+
+def test_supplier_names_come_from_the_given_list_first():
+    names = ["ALPHA SAS", "BETA SARL", "GAMMA SA"]
+    suppliers = generate(volumes=Volumes(suppliers=5), supplier_names=names)["suppliers"]
+    assert {s.name for s in suppliers[:3]} == set(names)
+    assert all(s.name for s in suppliers[3:])  # completed with Faker
+
+
+def test_full_profile_fits_the_phone_range():
+    assert PROFILES["full"].employees <= 10_000
+    with pytest.raises(ValueError):
+        generate(volumes=Volumes(employees=10_001), supplier_names=[])
 
 
 def test_write_creates_one_file_per_object(dataset, tmp_path):
@@ -159,3 +192,16 @@ def test_write_creates_one_file_per_object(dataset, tmp_path):
     assert {p.stem for p in paths} == set(MODELS)
     for path in paths:
         assert len(json.loads(path.read_text(encoding="utf-8"))) == len(dataset[path.stem])
+
+
+def test_each_invoice_bills_exactly_its_order_lines(dataset):
+    lines = {}
+    for line in dataset["purchase_order_lines"]:
+        lines.setdefault(line.purchase_order_datalift_id, []).append(line)
+    assert set(lines) == {o.datalift_id for o in dataset["purchase_orders"]}
+    for invoice in dataset["supplier_invoices"]:
+        order_lines = lines[invoice.purchase_order_datalift_id]
+        assert [i.net_curr_amount for i in invoice.lines] == [o.net_amt_curr for o in order_lines]
+        # VAT rounded on the invoice total vs per order line: up to 0.01 per line.
+        gap = abs(invoice.gross_curr_amount - sum(o.gross_amt_curr for o in order_lines))
+        assert gap <= Decimal("0.01") * len(order_lines)
