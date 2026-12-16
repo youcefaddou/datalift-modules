@@ -175,5 +175,25 @@
       "PersonId": "PERS-0002",
       "DateOfEmployment": "2025-03-03"
     }
+  ],
+  "TimeCardManagerHandling/TimeCardDaySet": [
+    {
+      "CompanyId": "DL01",
+      "EmpNo": "EMP-0001",
+      "AccountDate": "2026-10-05",
+      "ProjectId": "PRJ-0001",
+      "Hours": 7.5,
+      "Comments": "Temps fictif",
+      "Objstate": "Authorized"
+    },
+    {
+      "CompanyId": "DL01",
+      "EmpNo": "EMP-0001",
+      "AccountDate": "2026-10-06",
+      "ProjectId": "PRJ-0001",
+      "Hours": 8.0,
+      "Comments": "Temps fictif",
+      "Objstate": "Confirmed"
+    }
   ]
 }

@@ -51,6 +51,7 @@
 
 ## Pas encore reproduit
 
-- Projection des temps (flux 3) : `TimeCardHandling` = saisie des temps par l'employé lui-même (Youcef) ; saisie par le manager via une projection du type `TimeCardManagerHandling` (nom non confirmé, introuvable publiquement : à vérifier dans *Debug > Page Info*).
+- Projection des temps (flux 3) : `TimeCardHandling` = saisie des temps par l'employé lui-même (Youcef) ; saisie par le manager pour ses employés : **`TimeCardManagerHandling`, nom confirmé** (IFS Community, fil « TimeCardManagerHandling » sur les droits d'accès, 23R1, consulté le 16/12/2026). Projection voisine citée : `TimeRegistrationEmployeeHandling` (objet `ReportTimeWithIntervals`, erreur ORA-20105 si l'employé n'est pas le sien).
+- Mock (DL-48), **reconstitué** : jeu `TimeCardDaySet` (LU `TimeCardDay`), clés `CompanyId`, `EmpNo`, `AccountDate`, `ProjectId`, champs `Hours`, `Comments`, `Objstate` (`Confirmed` → `Authorized`, d'après la doc IFS « Time Card » : confirmer puis autoriser). Refus si l'employé (`CompanyPersonSet`) ou le projet (`ProjectSet`) n'existe pas (`ORA-20111 … NOTEXIST`, numéro reconstitué), et si la même ligne existe déjà (`EXIST`). À confirmer dans *Debug > Page Info* quand l'accès IFS sera ouvert.
 - Chemins `/int/ifsapplications/entity/v1/` (par exemple `PurchaseOrderLineEntity.svc/PurchaseOrderLineSet`, G1).
 - Actions et fonctions OData (`FinishInvoice`, `DefaultCopy`), `DELETE`, `$count`, `$expand` sur les références `…Ref` (refusé par le mock avec `ODP_NOT_IMPLEMENTED`, comme G1 l'observe sur ses collections), opérateurs de filtre autres que `eq`.
