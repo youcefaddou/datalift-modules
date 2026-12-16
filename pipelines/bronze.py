@@ -91,13 +91,20 @@ def ingest(
     return IngestResult(table, run_id, extracted_at, read, inserted)
 
 
-def replay(
+@dataclass(frozen=True)
+class BronzeRow:
+    source_id: str
+    extracted_at: datetime
+    payload: Record
+
+
+def replay_rows(
     conn: psycopg.Connection,
     source_system: str,
     object_type: str,
     run_id: uuid.UUID | None = None,
-) -> Iterator[Record]:
-    """Records of one run (the latest by default), in the order they were read."""
+) -> Iterator[BronzeRow]:
+    """Rows of one run (the latest by default), in the order they were read, with lineage."""
     table = sql.Identifier(table_name(source_system, object_type))
     if run_id is None:
         latest = sql.SQL(
@@ -107,8 +114,19 @@ def replay(
         if row is None:
             return
         run_id = row[0]
-    query = sql.SQL("SELECT payload FROM {table} WHERE run_id = %s ORDER BY bronze_id").format(
-        table=table
-    )
-    for (payload,) in conn.execute(query, (run_id,)):
-        yield payload
+    query = sql.SQL(
+        "SELECT source_id, extracted_at, payload FROM {table} WHERE run_id = %s ORDER BY bronze_id"
+    ).format(table=table)
+    for source_id, extracted_at, payload in conn.execute(query, (run_id,)):
+        yield BronzeRow(source_id, extracted_at, payload)
+
+
+def replay(
+    conn: psycopg.Connection,
+    source_system: str,
+    object_type: str,
+    run_id: uuid.UUID | None = None,
+) -> Iterator[Record]:
+    """Records of one run (the latest by default), in the order they were read."""
+    for row in replay_rows(conn, source_system, object_type, run_id):
+        yield row.payload

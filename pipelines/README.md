@@ -22,6 +22,22 @@ DATALIFT_TEST_DATABASE_URL=postgresql://datalift:datalift-test@localhost:5433/da
 
 La CI démarre son propre PostgreSQL (`.github/workflows/ci.yml`).
 
+## Silver (`silver.py`, DL-54)
+
+Conversion d'une lecture bronze vers le modèle commun (`contracts/v1`), puis chargement dans PostgreSQL.
+
+| Source | Objet bronze | Objets silver | Tables |
+| --- | --- | --- | --- |
+| Yooz | `supplier_invoice` | `SupplierInvoice` + `InvoiceLine` | `silver_supplier_invoice`, `silver_invoice_line` |
+| Lucca | `employee` | `Employee` | `silver_employee` |
+
+- `load(conn, source, objet, run_id=None)` : convertit une lecture bronze (la dernière par défaut) et la charge, en une transaction. Les tables sont typées à partir des contrats (`numeric` pour les montants, `date`, `timestamptz`). Chargement par upsert sur `datalift_id` : recharger la même lecture ne crée aucun doublon.
+- Lignage : `source_system`, `source_id`, `extracted_at` sur chaque ligne (repris du bronze).
+- Identité (ADR-005) : `datalift_id` = UUID v5 de la clé commune aux logiciels. Fournisseur : son code (`thirdPartyCode` Yooz = `SupplierId` IFS). Collaborateur : son matricule (`employeeNumber` Lucca = `EmpNo` IFS). Commande : son numéro (`YZ_ORDER_NUMBER_YZ_INVOICE` = `OrderNo` IFS). Chaque couple (source, identifiant source) est enregistré dans `silver_identity_map` ; une correspondance déjà enregistrée l'emporte.
+- Un enregistrement rejeté par les contrats est mis de côté (`SilverResult.rejected`, avec l'erreur), sans identité créée. Les autres sont chargés.
+
+Le connecteur Lucca (DL-51) n'existe pas encore : la conversion Lucca est testée sur un enregistrement écrit d'après la spec.
+
 ## Qualité (`quality.py`)
 
 Règles de `docs/QUALITY_RULES.md` sur les enregistrements silver (dictionnaires, avant validation par les contrats). Chaque détecteur renvoie des `Anomaly` (`rule`, `flow`, `object`, `record_id`, `field`, `severity`, `detail`).
