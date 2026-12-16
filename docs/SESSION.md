@@ -1,26 +1,40 @@
 # État de la session — DataLift modules
 
-**Mis à jour :** 2026-12-16
-**Phase :** Sprint 2 (16/12 → 20/01). Branche de référence : `develop` ; `main` reçoit les PR depuis `develop`.
+> Fichier court (40 lignes max), réécrit à chaque `/handoff`. Ne pas y mettre d'historique.
+
+**Mis à jour :** 2026-12-16 (fin de Ydays 3)
+**Phase :** Sprint 2 clôturé par Youcef. Sprint 3 à démarrer. Branche : `develop` (vers `main` par PR). Commanditaire : FORTIL Infogérance.
 
 ## Où on en est
 
-- Mocks : IFS, Progessi, Yooz (DL-46), Lucca (DL-47), Odoo. Connecteurs Yooz (DL-50), Lucca (DL-51) et Odoo (DL-125).
-- Flux 1 : Odoo vers IFS (ADR-014). Flux 2 : Lucca vers IFS. PostgreSQL seul (ADR-010), orchestration Airflow (ADR-015).
-- DL-49 : données synthétiques v2, profils `small` et `full`, sources AdventureWorks et SIRENE ; voir `synthetic_data/SOURCE.md`.
-- Qualité : règles DL-43 et contrôles DL-55 à 58 ; rapport v1 DL-59 dans `reports/qualite/`.
-- EF-81 / DL-44 : secrets des mocks dans `.env`, scan Gitleaks en CI (PR #11 fusionnée).
+- Mocks : IFS, Progessi, Yooz, Lucca, Odoo. Connecteurs Yooz (DL-50), Lucca (DL-51, Aida), Odoo (DL-125). Secrets des mocks dans `.env`, Gitleaks en CI (DL-44, Ilyes).
+- Chaîne du flux 1 (ADR-014) : connecteur → bronze → silver + `silver_identity_map` → qualité → rapport v1. Orchestration Airflow (ADR-015) pas encore codée.
+- Tests de contrat (DL-60) : `tests/contract/test_connectors_against_mocks.py`, Yooz et Odoo ; un champ `required` absent fait échouer. Les schémas des connecteurs exigent tous les champs lus par silver.
+- VPS (`2.29.165.60`, pile dans `/opt/datalift/datalift-modules`) : accès équipe par tunnel SSH, WireGuard retiré (ADR-016 **proposée**). Comptes SSH limités (5432, 8069), rôles PostgreSQL personnels (rôle `equipe`), comptes Odoo (droits complets, rôle User). Mot de passe `datalift` changé.
+- Odoo du VPS (base `odoo`) : profil `full` chargé (12 000 factures, 5 000 fournisseurs, 0 doublon).
+- DL-118 : veille OpenRouter postée sur Jira (Gemma 4 26B-A4B `:free` par défaut, GLM-5.3 à comparer, Qwen4-35B-A3B en secours payant). Mesure non faite : clé OpenRouter (DL-61) et jeu de référence absents.
 
 ## Prochaine étape
 
-- ADR-012 : `assert_read_contract` pour Progessi (DL-94). Lucca (DL-51) livré par l'équipe : à ajouter aux tests de contrat de DL-60.
-- Sprint 2 : chacun choisit ses tickets. Youcef a fini DL-43, 50, 52, 54 à 59, 60 (`tests/contract/test_connectors_against_mocks.py`). DL-118 en cours : veille faite (Gemma 4 26B-A4B `:free` par défaut, GLM-5.3 à comparer, Qwen4-35B-A3B secours payant), mesure bloquée par DL-61 et le jeu de référence. Synchroniser les postes avec `develop` (DL-44 : secrets des mocks dans `.env`).
-- VPS : accès équipe par tunnel SSH (ports locaux 15432, 18069), WireGuard abandonné (ADR-016 proposée). Comptes PostgreSQL personnels (rôle `equipe`) et Odoo créés. Odoo du VPS : profil `full` (12 000 factures, 5 000 fournisseurs) chargé en 8 min ; bronze → silver lancé depuis le poste de Youcef via le tunnel (lent : une écriture par aller-retour). Ne jamais lancer deux `load_odoo` en même temps (doublons de fournisseurs). Pas encore de commande de chargement (DAG Airflow à venir). Vérifier si `/opt/datalift/datalift-modules` est un clone git à jour.
-- Yasser : déploiement VPS, un flux à la fois (`make up-flux1|2|3`, jamais `make up`), mesurer `docker stats`, puis adopter l'ADR-009. VPS reste en 2 Go.
+1. Vérifier la fin du chargement bronze → silver du profil `full` (lancé à 15:30 depuis le terminal de Youcef via le tunnel, encore en cours à 16:10). Contrôle : `SELECT count(*) FROM bronze_odoo_supplier_invoice;` (attendu : 50 + 12 000) et `silver_supplier_invoice` (12 000). S'il a été coupé, rien n'est écrit : relancer.
+2. Fin de séance : PR de `feature/DL-53-bronze-profiler` (Asmae, ticket « Terminé » mais code hors `develop`) ; DL-70 à passer « Terminé » ; ticket VPS pour Yasser ; assignations Jira ≠ auteurs (DL-48, 50, 55 à 58, 60, 124, 125) à confirmer.
+3. Sprint 3 : DAG Airflow du flux 1 (exécuté sur le VPS, pour éviter la lenteur du tunnel), DL-63 (catalogue des schémas), DL-62 (ADR interface, 2 options à proposer), ajouter Lucca aux tests de contrat (DL-60), `assert_read_contract` pour Progessi (DL-94).
+4. Valider ou amender l'ADR-016.
 
 ## Points ouverts
 
-- `.env.example` liste les variables de configuration ; ne jamais y mettre de secret réel. Les clés locales viennent de `.env`, les déploiements les injectent depuis le coffre.
-- Faire valider Odoo et Personio par FORTIL. Interface : DL-62. Fine-tuning : M2.
-- Chaque poste : `make sources` (~1 Go) pour obtenir les données sources locales.
-- Conteneurs Podman locaux `dl-odoo` et `dl-odoo-db` : arrêt avec `podman stop dl-odoo dl-odoo-db`.
+- Yasser : comptes SSH des 3 derniers membres ; mises à jour système et redémarrage du VPS (28 paquets) ; `make down && make up-flux1` après `git pull` (Progessi tourne encore) ; mesurer `docker stats` puis adopter l'ADR-009.
+- Vérifier que `/opt/datalift/datalift-modules` est un clone git à jour (`git status`, `git log -1`).
+- Odoo du VPS : changer le mot de passe `admin` si ce n'est pas fait. Clé d'API de chargement dans `~/.config/datalift/vps-odoo.env` (poste de Youcef, hors dépôt).
+- `load_odoo` : ne jamais lancer deux exemplaires en même temps (doublons de fournisseurs le 16/12, nettoyés).
+- Clé SSH d'Ilyes régénérée (l'ancienne clé privée avait circulé).
+- OpenRouter : compte, crédit, clé (DL-61). FORTIL : valider Odoo et Personio. Fine-tuning : M2.
+- Chaque poste : `make sources` (~1 Go), sinon fournisseurs Faker. `make` absent sur le poste de Youcef (`sudo apt install make`).
+- Conteneurs Podman locaux `dl-odoo` et `dl-odoo-db` arrêtés (données conservées) ; relance : `podman start dl-odoo-db dl-odoo`.
+
+## Fichiers touchés récemment
+
+- `tests/contract/test_connectors_against_mocks.py`, `connectors/odoo/connector.py`, `connectors/yooz/connector.py` (DL-60)
+- `docs/decisions/ADR-016-acces-vps-tunnel-ssh.md`, `infra/docker-compose.yml` (commentaire tunnel)
+
+Tests : `uv run pytest -q` (ou `make test`) ; contrats : `uv run pytest -q tests/contract`.
