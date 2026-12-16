@@ -5,6 +5,7 @@ Local: a PostgreSQL 17 container, then
 """
 
 import os
+import secrets
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -21,12 +22,13 @@ from contracts.connector import (
     SourceUnavailableError,
     WriteResult,
 )
-from mocks.yooz.app import APPLICATION_ID, PASSWORD, SEED, USERNAME, create_app
+from mocks.yooz.app import APPLICATION_ID, SEED, USERNAME, create_app
 from pipelines.bronze import ingest, replay, table_name
 
 DATABASE_URL = os.environ.get("DATALIFT_TEST_DATABASE_URL")
 ROWS = next(iter(SEED["data"].values()))
 EXTRACTED_AT = datetime(2026, 12, 16, 9, 0, tzinfo=UTC)
+TEST_YOOZ_PASSWORD = secrets.token_urlsafe(32)
 
 
 class ListConnector(Connector):
@@ -70,8 +72,14 @@ def conn():
 
 
 def yooz() -> YoozConnector:
-    client = TestClient(create_app())
-    return YoozConnector("http://testserver", USERNAME, PASSWORD, APPLICATION_ID, client=client)
+    client = TestClient(create_app(password=TEST_YOOZ_PASSWORD))
+    return YoozConnector(
+        "http://testserver",
+        USERNAME,
+        TEST_YOOZ_PASSWORD,
+        APPLICATION_ID,
+        client=client,
+    )
 
 
 def count(conn, table: str) -> int:

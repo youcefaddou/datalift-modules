@@ -1,5 +1,6 @@
 """Yooz connector against the Yooz mock, in memory (DL-50)."""
 
+import secrets
 from datetime import UTC, datetime
 
 import httpx
@@ -15,15 +16,22 @@ from contracts.connector import (
     UnknownObjectTypeError,
 )
 from contracts.connector_contract import assert_read_contract
-from mocks.yooz.app import APPLICATION_ID, PASSWORD, SEED, USERNAME, create_app
+from mocks.yooz.app import APPLICATION_ID, SEED, USERNAME, create_app
 
 ROWS = next(iter(SEED["data"].values()))
+TEST_PASSWORD = secrets.token_urlsafe(32)
 
 
 def connector(**kwargs) -> YoozConnector:
-    options = {"username": USERNAME, "password": PASSWORD, "application_id": APPLICATION_ID}
+    options = {
+        "username": USERNAME,
+        "password": TEST_PASSWORD,
+        "application_id": APPLICATION_ID,
+    }
     options |= kwargs
-    return YoozConnector("http://testserver", client=TestClient(create_app()), **options)
+    return YoozConnector(
+        "http://testserver", client=TestClient(create_app(password=TEST_PASSWORD)), **options
+    )
 
 
 def test_passes_the_read_contract():
@@ -144,4 +152,8 @@ def test_from_env(monkeypatch):
         YoozConnector.from_env()
     for name in ("YOOZ_BASE_URL", "YOOZ_USERNAME", "YOOZ_PASSWORD", "YOOZ_APPLICATION_ID"):
         monkeypatch.setenv(name, "http://x" if name == "YOOZ_BASE_URL" else "v")
+    monkeypatch.setenv("YOOZ_PASSWORD", "")
+    with pytest.raises(AuthenticationError, match="YOOZ_PASSWORD"):
+        YoozConnector.from_env()
+    monkeypatch.setenv("YOOZ_PASSWORD", TEST_PASSWORD)
     assert YoozConnector.from_env().source_system == "yooz"

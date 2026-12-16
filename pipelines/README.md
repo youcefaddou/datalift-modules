@@ -14,9 +14,10 @@ Copie brute et horodatée de chaque lecture d'un connecteur, dans PostgreSQL.
 Tests sur un vrai PostgreSQL, ignorés sans base :
 
 ```bash
-podman run -d --name datalift-pg-test -e POSTGRES_USER=datalift -e POSTGRES_PASSWORD=datalift-test \
+export POSTGRES_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+podman run -d --name datalift-pg-test -e POSTGRES_USER=datalift -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
   -e POSTGRES_DB=datalift -p 127.0.0.1:5433:5432 docker.io/library/postgres:17-alpine
-DATALIFT_TEST_DATABASE_URL=postgresql://datalift:datalift-test@localhost:5433/datalift \
+DATALIFT_TEST_DATABASE_URL="postgresql://datalift:$POSTGRES_PASSWORD@localhost:5433/datalift" \
   uv run pytest -q tests/unit/pipelines/test_bronze.py
 ```
 

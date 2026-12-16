@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
+from connectors.config import required_secret
 from contracts.connector import (
     AuthenticationError,
     Connector,
@@ -104,7 +105,7 @@ class LuccaConnector(Connector):
         try:
             url = os.environ["LUCCA_BASE_URL"]
             client_id = os.environ["LUCCA_CLIENT_ID"]
-            secret = os.environ["LUCCA_CLIENT_SECRET"]
+            secret = required_secret("LUCCA_CLIENT_SECRET")
         except KeyError as missing:
             raise AuthenticationError(f"missing environment variable {missing}") from None
         kwargs.setdefault("token_url", os.environ.get("LUCCA_TOKEN_URL") or None)

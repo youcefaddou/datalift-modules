@@ -22,9 +22,8 @@ TOKEN_PATH = "/auth/realms/yooz/protocol/openid-connect/token"
 TOKEN_TTL_SECONDS = 300
 MAX_PAGE_SIZE = 1000  # Spec: "Pages are limited to 1000 elements", also the default.
 CLIENT_ID = "yooz-public-api"  # Public Keycloak client named in the Postman collection.
-# Mock-only credentials, overridable from the environment; never real Yooz secrets.
+# Mock username and application id are identifiers; the password is injected at runtime.
 USERNAME = os.environ.get("YOOZ_MOCK_USERNAME", "datalift-mock")
-PASSWORD = os.environ.get("YOOZ_MOCK_PASSWORD", "datalift-mock-password")
 APPLICATION_ID = os.environ.get("YOOZ_MOCK_APPLICATION_ID", "datalift-mock-application")
 
 SEED: dict[str, Any] = json.loads((Path(__file__).parent / "seed.json").read_text())
@@ -50,7 +49,7 @@ def parse_utc(value: str) -> datetime:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
-def create_app() -> FastAPI:
+def create_app(*, password: str | None = None) -> FastAPI:
     store = copy.deepcopy(SEED)
     tokens: dict[str, float] = {}
     app = FastAPI(title="Yooz Rising Public API mock (reconstructed)")
@@ -80,7 +79,10 @@ def create_app() -> FastAPI:
             raise KeycloakError(400, "unsupported_grant_type", "Unsupported grant type")
         if form.get("client_id") != CLIENT_ID:
             raise KeycloakError(401, "invalid_client", "Invalid client credentials")
-        if (form.get("username"), form.get("password")) != (USERNAME, PASSWORD):
+        configured_password = password or os.environ.get("YOOZ_MOCK_PASSWORD")
+        if not configured_password:
+            raise KeycloakError(503, "server_error", "Mock credentials are not configured")
+        if (form.get("username"), form.get("password")) != (USERNAME, configured_password):
             raise KeycloakError(401, "invalid_grant", "Invalid user credentials")
         access_token = secrets.token_urlsafe(32)
         tokens[access_token] = time.time() + TOKEN_TTL_SECONDS

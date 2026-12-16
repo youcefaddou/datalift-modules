@@ -4,6 +4,7 @@ Real Odoo: ODOO_TEST_URL, ODOO_TEST_API_KEY, ODOO_TEST_DATABASE (see connectors/
 """
 
 import os
+import secrets
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -20,15 +21,18 @@ from contracts.connector import (
     UnknownObjectTypeError,
 )
 from contracts.connector_contract import assert_read_contract
-from mocks.odoo.app import API_KEY, build_store, create_app
+from mocks.odoo.app import build_store, create_app
 from synthetic_data.generator import generate
 
 STORE = build_store()
+TEST_API_KEY = secrets.token_urlsafe(32)
 
 
 def connector(**kwargs) -> OdooConnector:
-    client = TestClient(create_app(STORE))
-    return OdooConnector("http://testserver", kwargs.pop("key", API_KEY), client=client, **kwargs)
+    client = TestClient(create_app(STORE, api_key=TEST_API_KEY))
+    return OdooConnector(
+        "http://testserver", kwargs.pop("key", TEST_API_KEY), client=client, **kwargs
+    )
 
 
 def test_passes_the_read_contract():
@@ -104,7 +108,10 @@ def test_from_env(monkeypatch):
     with pytest.raises(AuthenticationError, match="ODOO"):
         OdooConnector.from_env()
     monkeypatch.setenv("ODOO_BASE_URL", "http://odoo")
-    monkeypatch.setenv("ODOO_API_KEY", "k")
+    monkeypatch.setenv("ODOO_API_KEY", "")
+    with pytest.raises(AuthenticationError, match="ODOO_API_KEY"):
+        OdooConnector.from_env()
+    monkeypatch.setenv("ODOO_API_KEY", TEST_API_KEY)
     assert OdooConnector.from_env().source_system == "odoo"
 
 

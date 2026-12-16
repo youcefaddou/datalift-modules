@@ -20,7 +20,7 @@ La commande d'achat IFS est le document d'origine (`invoice_origin`). Trois appe
 | Variable | Contenu |
 | --- | --- |
 | `ODOO_BASE_URL` | Odoo réel : `http://localhost:8069` ; API simulée : `http://localhost:8005` |
-| `ODOO_API_KEY` | Clé API (Odoo : Préférences > Sécurité du compte > Nouvelle clé API, 3 mois maximum) ; API simulée : `datalift-mock-key` |
+| `ODOO_API_KEY` | Clé API lue depuis l'environnement ou un coffre (Odoo : Préférences > Sécurité du compte > Nouvelle clé API, 3 mois maximum) ; pour le mock, même valeur que `ODOO_MOCK_API_KEY` |
 | `ODOO_DATABASE` | Nom de la base (en-tête `X-Odoo-Database`), facultatif s'il n'y en a qu'une |
 
 ## Pagination, lecture incrémentale, erreurs

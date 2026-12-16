@@ -1,4 +1,5 @@
 import json
+import secrets
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -7,7 +8,6 @@ from mocks.yooz.app import (
     APPLICATION_ID,
     CLIENT_ID,
     MAX_PAGE_SIZE,
-    PASSWORD,
     PREFIX,
     SEED,
     TOKEN_PATH,
@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[3]
 COLLECTION = ROOT / "mocks/specs/yooz/yooz_public_api.postman_collection.json"
 IFS_SEED = ROOT / "mocks/ifs/seed.json"
 REPORT_ID = SEED["dataReports"][0]["reportId"]
+TEST_PASSWORD = secrets.token_urlsafe(32)
 DATA = f"{PREFIX}/dataReports/data/{REPORT_ID}"
 # Fields added by DataLift on top of the spec (see mocks/specs/yooz/SOURCE.md).
 RECONSTRUCTED = {
@@ -34,13 +35,13 @@ def token(c: TestClient) -> str:
         "grant_type": "password",
         "client_id": CLIENT_ID,
         "username": USERNAME,
-        "password": PASSWORD,
+        "password": TEST_PASSWORD,
     }
     return c.post(TOKEN_PATH, data=form).json()["access_token"]
 
 
 def client() -> TestClient:
-    c = TestClient(create_app())
+    c = TestClient(create_app(password=TEST_PASSWORD))
     c.headers.update({"Authorization": f"Bearer {token(c)}", "applicationId": APPLICATION_ID})
     return c
 
@@ -64,17 +65,32 @@ def spec_requests() -> dict[str, dict]:
 
 
 def test_token_requires_password_grant_and_valid_user() -> None:
-    c = TestClient(create_app())
+    c = TestClient(create_app(password=TEST_PASSWORD))
     good = {"grant_type": "password", "client_id": CLIENT_ID, "username": USERNAME}
-    assert c.post(TOKEN_PATH, data={**good, "password": PASSWORD}).status_code == 200
+    assert c.post(TOKEN_PATH, data={**good, "password": TEST_PASSWORD}).status_code == 200
     bad = c.post(TOKEN_PATH, data={**good, "password": "wrong"})
     assert bad.status_code == 401
     assert bad.json() == {"error": "invalid_grant", "error_description": "Invalid user credentials"}
     assert c.post(TOKEN_PATH, data={**good, "grant_type": "client_credentials"}).status_code == 400
 
 
-def test_calls_need_bearer_token_then_application_id() -> None:
+def test_token_endpoint_requires_an_injected_password(monkeypatch) -> None:
+    monkeypatch.delenv("YOOZ_MOCK_PASSWORD", raising=False)
     c = TestClient(create_app())
+    response = c.post(
+        TOKEN_PATH,
+        data={
+            "grant_type": "password",
+            "client_id": CLIENT_ID,
+            "username": USERNAME,
+            "password": TEST_PASSWORD,
+        },
+    )
+    assert response.status_code == 503
+
+
+def test_calls_need_bearer_token_then_application_id() -> None:
+    c = TestClient(create_app(password=TEST_PASSWORD))
     assert c.get(f"{PREFIX}/dataReports").status_code == 401
     c.headers["Authorization"] = f"Bearer {token(c)}"
     response = c.get(f"{PREFIX}/dataReports")

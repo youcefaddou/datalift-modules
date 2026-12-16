@@ -4,7 +4,7 @@ Un seul Docker Compose, `infra/docker-compose.yml`, pour les postes et le VPS He
 
 ## Lancer
 
-Depuis la racine du dépôt, avec un `.env` copié depuis [.env.example](../.env.example) (`POSTGRES_PASSWORD` et `ODOO_DB_PASSWORD` obligatoires ; `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PORT` facultatifs) :
+Depuis la racine du dépôt, avec un `.env` copié depuis [.env.example](../.env.example). `POSTGRES_PASSWORD`, `ODOO_DB_PASSWORD` et les secrets des mocks (IFS, Yooz, Lucca, Odoo) doivent être définis. Pour les tests de connecteurs locaux, faire correspondre les identifiants du connecteur avec ceux du mock.
 
 ```bash
 cp .env.example .env

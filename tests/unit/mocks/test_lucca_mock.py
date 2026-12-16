@@ -1,15 +1,24 @@
+import secrets
+
 import pytest
 from fastapi.testclient import TestClient
 
-from mocks.lucca.app import API_VERSION, CLIENT_ID, CLIENT_SECRET, TOKEN_PATH, create_app
+from mocks.lucca.app import API_VERSION, CLIENT_ID, TOKEN_PATH, create_app
+
+TEST_SECRET = secrets.token_urlsafe(32)
 
 BASE = "/lucca-api"
 RESOURCES = ["employees", "employments", "departments", "job-positions"]
 CREDENTIALS = {
     "grant_type": "client_credentials",
     "client_id": CLIENT_ID,
-    "client_secret": CLIENT_SECRET,
+    "client_secret": TEST_SECRET,
 }
+
+
+@pytest.fixture(autouse=True)
+def configured_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LUCCA_MOCK_CLIENT_SECRET", TEST_SECRET)
 
 
 @pytest.fixture
@@ -33,6 +42,12 @@ def test_token_rejects_bad_secret_and_grant() -> None:
     c = TestClient(create_app())
     assert c.post(TOKEN_PATH, data={**CREDENTIALS, "client_secret": "x"}).status_code == 401
     assert c.post(TOKEN_PATH, data={**CREDENTIALS, "grant_type": "password"}).status_code == 400
+
+
+def test_token_endpoint_requires_an_injected_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LUCCA_MOCK_CLIENT_SECRET", raising=False)
+    response = TestClient(create_app()).post(TOKEN_PATH, data=CREDENTIALS)
+    assert response.status_code == 503
 
 
 @pytest.mark.parametrize("resource", RESOURCES)

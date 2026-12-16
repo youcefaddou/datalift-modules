@@ -12,11 +12,11 @@ make up                                           # dans Docker, service mock-lu
 
 ## Appeler
 
-Toutes les routes demandent un jeton OAuth (client credentials). Identifiants : variables `LUCCA_MOCK_CLIENT_ID` et `LUCCA_MOCK_CLIENT_SECRET`, par défaut `datalift-mock` et `datalift-mock-secret`.
+Toutes les routes demandent un jeton OAuth (client credentials). Le client id peut être défini par `LUCCA_MOCK_CLIENT_ID`. Le secret doit être injecté dans `LUCCA_MOCK_CLIENT_SECRET` ; aucun secret n'est défini par défaut. Pour utiliser le connecteur local, renseigner la même valeur dans `LUCCA_CLIENT_SECRET`.
 
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8004/connect/token \
-  -d grant_type=client_credentials -d client_id=datalift-mock -d client_secret=datalift-mock-secret \
+  -d grant_type=client_credentials -d "client_id=$LUCCA_MOCK_CLIENT_ID" -d "client_secret=$LUCCA_MOCK_CLIENT_SECRET" \
   | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
 
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8004/lucca-api/employees?status=active&limit=2"

@@ -1,16 +1,29 @@
 """Odoo JSON-2 mock (DL-124): formats and errors copied from a real Odoo 19."""
 
+import secrets
+
 from fastapi.testclient import TestClient
 
-from mocks.odoo.app import API_KEY, build_store, create_app
+from mocks.odoo.app import build_store, create_app
 from synthetic_data.generator import generate
 
 STORE = build_store()
+API_KEY = secrets.token_urlsafe(32)
 AUTH = {"Authorization": f"bearer {API_KEY}"}
 
 
 def client() -> TestClient:
-    return TestClient(create_app(STORE))
+    return TestClient(create_app(STORE, api_key=API_KEY))
+
+
+def test_api_requires_an_injected_key(monkeypatch) -> None:
+    monkeypatch.delenv("ODOO_MOCK_API_KEY", raising=False)
+    response = TestClient(create_app(STORE)).post(
+        "/json/2/account.move/search_read",
+        json={"domain": []},
+        headers={"Authorization": "bearer supplied-test-value"},
+    )
+    assert response.status_code == 503
 
 
 def post(path: str, body: dict, headers: dict | None = None):

@@ -40,7 +40,7 @@ services:
     command: uvicorn mocks.ifs.app:app --host 0.0.0.0 --port 8001
     environment:
       IFS_MOCK_CLIENT_ID: ${IFS_MOCK_CLIENT_ID:-datalift-mock}
-      IFS_MOCK_CLIENT_SECRET: ${IFS_MOCK_CLIENT_SECRET:-datalift-mock-secret}
+      IFS_MOCK_CLIENT_SECRET: ${IFS_MOCK_CLIENT_SECRET:?set IFS_MOCK_CLIENT_SECRET in .env}
     ports: ["127.0.0.1:8001:8001"]
 
   mock-progessi:
@@ -53,7 +53,7 @@ services:
     command: uvicorn mocks.yooz.app:app --host 0.0.0.0 --port 8003
     environment:
       YOOZ_MOCK_USERNAME: ${YOOZ_MOCK_USERNAME:-datalift-mock}
-      YOOZ_MOCK_PASSWORD: ${YOOZ_MOCK_PASSWORD:-datalift-mock-password}
+      YOOZ_MOCK_PASSWORD: ${YOOZ_MOCK_PASSWORD:?set YOOZ_MOCK_PASSWORD in .env}
       YOOZ_MOCK_APPLICATION_ID: ${YOOZ_MOCK_APPLICATION_ID:-datalift-mock-application}
     ports: ["127.0.0.1:8003:8003"]
 
@@ -62,7 +62,7 @@ services:
     command: uvicorn mocks.lucca.app:app --host 0.0.0.0 --port 8004
     environment:
       LUCCA_MOCK_CLIENT_ID: ${LUCCA_MOCK_CLIENT_ID:-datalift-mock}
-      LUCCA_MOCK_CLIENT_SECRET: ${LUCCA_MOCK_CLIENT_SECRET:-datalift-mock-secret}
+      LUCCA_MOCK_CLIENT_SECRET: ${LUCCA_MOCK_CLIENT_SECRET:?set LUCCA_MOCK_CLIENT_SECRET in .env}
     ports: ["127.0.0.1:8004:8004"]
 
   # JSON-2 API mock of Odoo vendor bills, for workstations without a real Odoo (ADR-014).
@@ -70,7 +70,7 @@ services:
     <<: *mock
     command: uvicorn mocks.odoo.app:app --host 0.0.0.0 --port 8005
     environment:
-      ODOO_MOCK_API_KEY: ${ODOO_MOCK_API_KEY:-datalift-mock-key}
+      ODOO_MOCK_API_KEY: ${ODOO_MOCK_API_KEY:?set ODOO_MOCK_API_KEY in .env}
     ports: ["127.0.0.1:8005:8005"]
 
   # Odoo Community: Invoicing (flow 1 source, ADR-014) and Expenses (ADR-007). Shares postgres.

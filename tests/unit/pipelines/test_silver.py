@@ -1,6 +1,7 @@
 """Bronze to silver conversion (DL-54). Database tests skipped without DATALIFT_TEST_DATABASE_URL."""
 
 import os
+import secrets
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from connectors.yooz.connector import SUPPLIER_INVOICE, YoozConnector
 from contracts.v1 import Employee, InvoiceLine, SupplierInvoice
-from mocks.yooz.app import APPLICATION_ID, PASSWORD, SEED, USERNAME, create_app
+from mocks.yooz.app import APPLICATION_ID, SEED, USERNAME, create_app
 from pipelines.bronze import BronzeRow, ingest
 from pipelines.quality import detect_all
 from pipelines.silver import Resolver, convert, load, lucca_employee, yooz_invoice
@@ -18,6 +19,8 @@ from pipelines.silver import Resolver, convert, load, lucca_employee, yooz_invoi
 DATABASE_URL = os.environ.get("DATALIFT_TEST_DATABASE_URL")
 EXTRACTED_AT = datetime(2026, 12, 16, 9, 0, tzinfo=UTC)
 YOOZ_ROWS = next(iter(SEED["data"].values()))
+TEST_YOOZ_PASSWORD = secrets.token_urlsafe(32)
+TEST_ODOO_API_KEY = secrets.token_urlsafe(32)
 # Lucca employee, field names of mocks/specs/lucca/real_openapi_specs.json (schema employee).
 LUCCA = {
     "id": "416",
@@ -132,8 +135,14 @@ def conn():
 
 
 def yooz() -> YoozConnector:
-    client = TestClient(create_app())
-    return YoozConnector("http://testserver", USERNAME, PASSWORD, APPLICATION_ID, client=client)
+    client = TestClient(create_app(password=TEST_YOOZ_PASSWORD))
+    return YoozConnector(
+        "http://testserver",
+        USERNAME,
+        TEST_YOOZ_PASSWORD,
+        APPLICATION_ID,
+        client=client,
+    )
 
 
 def scalar(conn, query: str):
@@ -188,12 +197,14 @@ def test_identity_map_links_yooz_supplier_codes(conn):
 
 def test_odoo_bill_becomes_invoice_with_the_same_supplier_id_as_ifs():
     from connectors.odoo.connector import OdooConnector
-    from mocks.odoo.app import API_KEY, build_store
+    from mocks.odoo.app import build_store
     from mocks.odoo.app import create_app as create_odoo
     from pipelines.silver import odoo_invoice
 
     odoo = OdooConnector(
-        "http://testserver", API_KEY, client=TestClient(create_odoo(build_store()))
+        "http://testserver",
+        TEST_ODOO_API_KEY,
+        client=TestClient(create_odoo(build_store(), api_key=TEST_ODOO_API_KEY)),
     )
     bill = next(odoo.read("supplier_invoice"))
     resolver = Resolver()

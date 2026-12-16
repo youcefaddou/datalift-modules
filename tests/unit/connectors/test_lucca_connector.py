@@ -1,5 +1,6 @@
 """Lucca connector (DL-51) against the Lucca mock (DL-47) and a fake transport for errors."""
 
+import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime
 
@@ -20,10 +21,11 @@ from contracts.connector_contract import assert_read_contract
 from synthetic_data.mock_data import dataset, lucca_seed
 
 BASE_SEED = lucca_mock.SEED
+TEST_SECRET = secrets.token_urlsafe(32)
 
 
-def connector(secret: str = lucca_mock.CLIENT_SECRET, **kwargs) -> LuccaConnector:
-    client = TestClient(lucca_mock.create_app())
+def connector(secret: str = TEST_SECRET, **kwargs) -> LuccaConnector:
+    client = TestClient(lucca_mock.create_app(client_secret=TEST_SECRET))
     return LuccaConnector(
         "http://testserver", lucca_mock.CLIENT_ID, secret, client=client, **kwargs
     )
@@ -246,7 +248,10 @@ def test_from_env(monkeypatch):
         LuccaConnector.from_env()
     monkeypatch.setenv("LUCCA_BASE_URL", "http://localhost:8004")
     monkeypatch.setenv("LUCCA_CLIENT_ID", "datalift-mock")
-    monkeypatch.setenv("LUCCA_CLIENT_SECRET", "datalift-mock-secret")
+    monkeypatch.setenv("LUCCA_CLIENT_SECRET", "")
+    with pytest.raises(AuthenticationError, match="LUCCA_CLIENT_SECRET"):
+        LuccaConnector.from_env()
+    monkeypatch.setenv("LUCCA_CLIENT_SECRET", TEST_SECRET)
     monkeypatch.setenv("LUCCA_TOKEN_URL", "https://accounts.lucca.test/connect/token")
     c = LuccaConnector.from_env()
     assert c._token_url == "https://accounts.lucca.test/connect/token"

@@ -27,10 +27,10 @@ Le connecteur ne les distingue pas : il lit les collaborateurs modifiés et chaq
 | --- | --- |
 | `LUCCA_BASE_URL` | URL du compte Lucca (`https://<compte>.ilucca.net`) ; API simulée : `http://localhost:8004` |
 | `LUCCA_CLIENT_ID` | Identifiant du client OAuth ; API simulée : `datalift-mock` |
-| `LUCCA_CLIENT_SECRET` | Secret du client OAuth ; API simulée : `datalift-mock-secret` |
+| `LUCCA_CLIENT_SECRET` | Secret du client OAuth, fourni par l'environnement ou le coffre de secrets |
 | `LUCCA_TOKEN_URL` | Facultatif. Par défaut `<LUCCA_BASE_URL>/connect/token` (API simulée) ; Lucca réel : `https://accounts.world.luccasoftware.com/connect/token` |
 
-Portée nécessaire côté Lucca : `employees.readonly`.
+Portée nécessaire côté Lucca : `employees.readonly`. Pour le mock local, définir `LUCCA_CLIENT_SECRET` et `LUCCA_MOCK_CLIENT_SECRET` dans `.env` avec la même valeur. Ne pas utiliser une valeur réelle dans le dépôt.
 
 ```python
 from connectors.lucca.connector import EMPLOYEE, LuccaConnector

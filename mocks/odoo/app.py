@@ -20,7 +20,6 @@ from fastapi.responses import JSONResponse
 from synthetic_data.generator import EXTRACTED_AT
 from synthetic_data.mock_data import dataset
 
-API_KEY = os.environ.get("ODOO_MOCK_API_KEY", "datalift-mock-key")
 COMPANY = [1, "DataLift Fictif"]
 EUR = [1, "EUR"]
 TAX = 1
@@ -151,7 +150,9 @@ def _project(record: dict[str, Any], fields: list[str] | None) -> dict[str, Any]
     return {"id": record["id"], **{f: record[f] for f in fields if f in record}}
 
 
-def create_app(store: dict[str, list[dict[str, Any]]] | None = None) -> FastAPI:
+def create_app(
+    store: dict[str, list[dict[str, Any]]] | None = None, *, api_key: str | None = None
+) -> FastAPI:
     app = FastAPI(title="Odoo 19 JSON-2 API mock (vendor bills)")
     data = (
         store
@@ -180,7 +181,12 @@ def create_app(store: dict[str, list[dict[str, Any]]] | None = None) -> FastAPI:
                 "werkzeug.exceptions.Unauthorized",
                 "User not authenticated, use an API Key with a Bearer Authorization header.",
             )
-        if key != API_KEY:
+        configured_key = api_key or os.environ.get("ODOO_MOCK_API_KEY")
+        if not configured_key:
+            raise OdooError(
+                503, "werkzeug.exceptions.ServiceUnavailable", "Mock API key is not configured"
+            )
+        if key != configured_key:
             raise OdooError(401, "werkzeug.exceptions.Unauthorized", "Invalid apikey")
         if model not in data:
             raise OdooError(

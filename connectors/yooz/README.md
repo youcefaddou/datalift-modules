@@ -21,8 +21,10 @@ Configuration (`YoozConnector.from_env()`), dans `.env` :
 | Variable | Contenu |
 | --- | --- |
 | `YOOZ_BASE_URL` | URL de l'API (mock local : `http://localhost:8003`) |
-| `YOOZ_USERNAME`, `YOOZ_PASSWORD` | Compte Yooz (mock : `YOOZ_MOCK_USERNAME`, `YOOZ_MOCK_PASSWORD`) |
+| `YOOZ_USERNAME`, `YOOZ_PASSWORD` | Compte Yooz ; le mot de passe vient de l'environnement ou du coffre de secrets |
 | `YOOZ_APPLICATION_ID` | Identifiant d'application (mock : `YOOZ_MOCK_APPLICATION_ID`) |
+
+Pour le mock local, définir `YOOZ_PASSWORD` et `YOOZ_MOCK_PASSWORD` dans `.env` avec la même valeur. Ne pas utiliser une valeur réelle dans le dépôt.
 
 ## Pagination et lecture incrémentale
 

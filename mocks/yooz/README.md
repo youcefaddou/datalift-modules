@@ -3,11 +3,12 @@
 API simulée de Yooz Rising (source du flux 1 : factures fournisseurs vers IFS), limitée à la lecture des factures validées. Ce qui est vérifié et ce qui est reconstitué : `mocks/specs/yooz/SOURCE.md`.
 
 ```bash
+export YOOZ_MOCK_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
 uv run uvicorn mocks.yooz.app:app --port 8003
 
 TOKEN=$(curl -s -X POST http://localhost:8003/auth/realms/yooz/protocol/openid-connect/token \
   -d grant_type=password -d client_id=yooz-public-api \
-  -d username=datalift-mock -d password=datalift-mock-password | jq -r .access_token)
+  -d "username=$YOOZ_MOCK_USERNAME" -d "password=$YOOZ_MOCK_PASSWORD" | jq -r .access_token)
 H=(-H "Authorization: Bearer $TOKEN" -H "applicationId: datalift-mock-application")
 
 curl "${H[@]}" http://localhost:8003/yooz/v2/api/dataReports
@@ -16,7 +17,7 @@ curl "${H[@]}" "http://localhost:8003/yooz/v2/api/dataReports/data/0f6b5c2e-2b1d
 
 Ressources :
 
-- `POST /auth/realms/yooz/protocol/openid-connect/token` : jeton (grant `password`, client `yooz-public-api`). Identifiants du mock lus dans `YOOZ_MOCK_USERNAME`, `YOOZ_MOCK_PASSWORD`.
+- `POST /auth/realms/yooz/protocol/openid-connect/token` : jeton (grant `password`, client `yooz-public-api`). Le mot de passe est obligatoire dans `YOOZ_MOCK_PASSWORD` ; le mock n'en définit aucun par défaut.
 - `GET /yooz/v2/api/dataReports` : liste des rapports. Un seul rapport : « DataLift - Factures fournisseurs validées ».
 - `GET /yooz/v2/api/dataReports/data/{id}` : une ligne par facture. Pagination `pageOffset` (numéro de page, 0 = première) et `pageSize` (1 à 1000, 1000 par défaut). `lastExecutionDatetime` ne garde que les factures créées après cette date (lecture incrémentale).
 

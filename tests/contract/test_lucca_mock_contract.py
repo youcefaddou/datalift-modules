@@ -1,6 +1,7 @@
 """Contract test: every Lucca mock response validates against the official OpenAPI spec."""
 
 import json
+import secrets
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,6 @@ from referencing.jsonschema import DRAFT202012
 from mocks.lucca.app import (
     API_VERSION,
     CLIENT_ID,
-    CLIENT_SECRET,
     COLLECTIONS,
     SEED,
     TOKEN_PATH,
@@ -24,6 +24,7 @@ from mocks.lucca.app import (
 SPEC_PATH = Path(__file__).parents[2] / "mocks/specs/lucca/real_openapi_specs.json"
 SPEC_URI = "urn:lucca-openapi"
 RESOURCES = list(COLLECTIONS)
+TEST_SECRET = secrets.token_urlsafe(32)
 
 
 @cache
@@ -63,14 +64,15 @@ def assert_matches(path: str, status: str, body: Any) -> None:
 
 
 @pytest.fixture
-def client() -> TestClient:
+def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    monkeypatch.setenv("LUCCA_MOCK_CLIENT_SECRET", TEST_SECRET)
     c = TestClient(create_app())
     token = c.post(
         TOKEN_PATH,
         data={
             "grant_type": "client_credentials",
             "client_id": CLIENT_ID,
-            "client_secret": CLIENT_SECRET,
+            "client_secret": TEST_SECRET,
         },
     ).json()["access_token"]
     c.headers["Authorization"] = f"Bearer {token}"

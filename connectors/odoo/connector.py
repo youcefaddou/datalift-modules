@@ -19,6 +19,7 @@ from typing import Any
 
 import httpx
 
+from connectors.config import required_secret
 from contracts.connector import (
     AuthenticationError,
     Connector,
@@ -115,7 +116,7 @@ class OdooConnector(Connector):
     def from_env(cls, **kwargs: Any) -> OdooConnector:
         """ODOO_BASE_URL, ODOO_API_KEY and ODOO_DATABASE (optional), from .env."""
         try:
-            url, key = os.environ["ODOO_BASE_URL"], os.environ["ODOO_API_KEY"]
+            url, key = os.environ["ODOO_BASE_URL"], required_secret("ODOO_API_KEY")
         except KeyError as missing:
             raise AuthenticationError(f"missing environment variable {missing}") from None
         return cls(url, key, os.environ.get("ODOO_DATABASE") or None, **kwargs)

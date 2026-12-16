@@ -16,6 +16,7 @@ from typing import Any
 
 import httpx
 
+from connectors.config import required_secret
 from contracts.connector import (
     AuthenticationError,
     Connector,
@@ -94,7 +95,7 @@ class YoozConnector(Connector):
             return cls(
                 os.environ["YOOZ_BASE_URL"],
                 os.environ["YOOZ_USERNAME"],
-                os.environ["YOOZ_PASSWORD"],
+                required_secret("YOOZ_PASSWORD"),
                 os.environ["YOOZ_APPLICATION_ID"],
                 **kwargs,
             )

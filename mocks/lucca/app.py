@@ -27,7 +27,6 @@ TOKEN_TTL_SECONDS = 3600
 DEFAULT_LIMIT = 25
 STATUSES = ("active", "upcoming", "deactivated")
 CLIENT_ID = os.environ.get("LUCCA_MOCK_CLIENT_ID", "datalift-mock")
-CLIENT_SECRET = os.environ.get("LUCCA_MOCK_CLIENT_SECRET", "datalift-mock-secret")
 SEED: dict[str, list[dict[str, Any]]] = json.loads(
     (Path(__file__).parent / "seed.json").read_text()
 )
@@ -338,7 +337,7 @@ def _limit(value: str | None, coll: Collection) -> int:
     return limit
 
 
-def create_app() -> FastAPI:
+def create_app(*, client_secret: str | None = None) -> FastAPI:
     tokens: dict[str, float] = {}
     app = FastAPI(title="Lucca API mock (read only)")
 
@@ -371,7 +370,10 @@ def create_app() -> FastAPI:
         form = {k: v[0] for k, v in parse_qs((await request.body()).decode()).items()}
         if form.get("grant_type") != "client_credentials":
             return JSONResponse({"error": "unsupported_grant_type"}, status_code=400)
-        if (form.get("client_id"), form.get("client_secret")) != (CLIENT_ID, CLIENT_SECRET):
+        configured_secret = client_secret or os.environ.get("LUCCA_MOCK_CLIENT_SECRET")
+        if not configured_secret:
+            return JSONResponse({"error": "mock credentials are not configured"}, status_code=503)
+        if (form.get("client_id"), form.get("client_secret")) != (CLIENT_ID, configured_secret):
             return JSONResponse({"error": "invalid_client"}, status_code=401)
         access_token = secrets.token_urlsafe(32)
         tokens[access_token] = time.time() + TOKEN_TTL_SECONDS
