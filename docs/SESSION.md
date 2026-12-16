@@ -11,13 +11,13 @@
 - DL-46 (Yannis) poussé sur `develop` : mock Yooz (`mocks/yooz/`, port 8003, service `mock-yooz`), jeton Keycloak, `dataReports` paginés. Option A : les commandes d'achat sont lues dans IFS (Yooz ne les expose pas), chaque facture porte `YZ_ORDER_NUMBER_YZ_INVOICE` (voir `mocks/specs/yooz/SOURCE.md`).
 - DL-49 en cours (Youcef) : données synthétiques v2. AdventureWorks (lignes de facture), Faker `fr_FR` (collaborateurs), SIRENE stock du 01/12/2026 (raisons sociales, personnes morales 5xxx). Profils `small` (CI) et `full` (10 000 collaborateurs, 5 000 fournisseurs, 50 000 temps). Voir `synthetic_data/SOURCE.md`. `DATA_POLICY.md` mis à jour.
 - Jira : DL-114 fermé (ADR-008), DL-70 renommé « Airflow ou Dagster ». Stack : PostgreSQL seul (ADR-010), pas de Fabric.
-- DL-43 fait : `docs/QUALITY_RULES.md` (Q-DUP, Q-AMOUNT, Q-MISSING, Q-HOURS, Q-ORPHAN, Q-NO-PO ; détection ≥ 90 %, zéro faux positif). Suite : DL-55, DL-57, DL-50, DL-52 (Youcef).
+- DL-43 fait : `docs/QUALITY_RULES.md` (Q-DUP, Q-AMOUNT, Q-MISSING, Q-HOURS, Q-ORPHAN, Q-NO-PO ; détection ≥ 90 %, zéro faux positif). DL-55, DL-57 faits : `pipelines/quality.py`, 100 % détectés. Suite : DL-50, DL-52.
 
 ## Prochaine étape
 
 - DL-50 (connecteur Yooz) : DL-46 relu et terminé, option A validée ; `lastExecutionDatetime` sans fuseau = UTC.
 - DL-49 : charger les données v2 dans les mocks Yooz, Lucca, IFS (après DL-47, DL-48).
-- Sprint 2 : chacun choisit ses tickets dans Jira (DL-47, DL-51 Aida ; DL-50 connecteur Yooz libre).
+- Sprint 2 : chacun choisit ses tickets (Youcef : DL-43, 48, 49, 50, 52, 55, 57 ; Aida : DL-47, 51). Libres : DL-54, 56, 58, 59, 60, 118.
 - Yasser : déploiement VPS (`make up`, `docker stats`), puis adopter l'ADR-009.
 - DL-48 : saisie des temps IFS (`TimeCardManagerHandling`), quand Youcef aura accès à IFS.
 
