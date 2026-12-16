@@ -95,7 +95,7 @@ def detect_duplicates(dataset: Dataset) -> Iterator[Anomaly]:
             match = next(((k, seen[(k, v)]) for k, v in values if (k, v) in seen), None)
             if match:
                 fields, first_id = match
-                detail = f"même clé {'+'.join(fields)} que {first_id}"
+                detail = f"doublon de {first_id} (même {' + '.join(fields)})"
                 yield _anomaly("Q-DUP", obj, record, fields[-1], BLOCKING, detail)
                 continue
             for k, v in values:

@@ -1,4 +1,4 @@
-.PHONY: setup test lint format mocks sources synth synth-defects up down odoo
+.PHONY: setup test lint format mocks sources synth synth-defects quality-report up down odoo
 
 setup: ## Installe les dépendances (prérequis : uv)
 	@command -v uv >/dev/null || { echo "uv manquant : curl -LsSf https://astral.sh/uv/install.sh | sh"; exit 1; }
@@ -29,6 +29,9 @@ synth: ## Données synthétiques v2 dans synthetic_data/output/v2/<PROFILE> (PRO
 
 synth-defects: ## Données v1 avec défauts + ground_truth.json dans synthetic_data/output/v1_defects
 	uv run python -m synthetic_data.build_defects --seed $(or $(SEED),42)
+
+quality-report: synth-defects ## Rapport de qualité v1 (HTML, CSV, JSON) dans reports/qualite/
+	uv run python -m pipelines.quality_report --data synthetic_data/output/v1_defects
 
 COMPOSE := docker compose -f infra/docker-compose.yml --env-file .env
 

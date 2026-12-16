@@ -55,3 +55,21 @@ Règles de `docs/QUALITY_RULES.md` sur les enregistrements silver (dictionnaires
 `detect_all(dataset)` applique toutes les règles. Mesure sur la vérité terrain (graine 42) : 100 % des défauts injectés détectés en profil `small` et `full`, aucun faux positif sur le jeu propre.
 
 Tests : `uv run pytest -q tests/unit/pipelines`
+
+## Rapport de qualité v1 (`quality_report.py`, DL-59)
+
+Rapport destiné à un utilisateur métier, en français, sans jargon.
+
+```bash
+make quality-report     # ou : uv run python -m pipelines.quality_report --data synthetic_data/output/v1_defects
+```
+
+Dans `reports/qualite/` (ignoré par Git) :
+
+| Fichier | Contenu |
+| --- | --- |
+| `rapport_qualite.html` | Synthèse (enregistrements contrôlés, part sans anomalie, bloqués), anomalies par type avec leur explication, taux de détection des défauts injectés (si `ground_truth.json` est présent), détail par table (50 premières anomalies par table) |
+| `anomalies.csv` | Toutes les anomalies, séparateur `;`, UTF-8 avec BOM : s'ouvre directement dans un tableur |
+| `synthese.json` | Les chiffres de la synthèse |
+
+`--data` accepte tout dossier de fichiers silver JSON (un fichier par table). Profil `full` : environ 130 000 enregistrements traités en moins d'une seconde.
