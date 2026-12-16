@@ -7,7 +7,7 @@
 
 ## Où on en est
 
-- Mocks : IFS, Progessi, Yooz (DL-46), Lucca (DL-47, Aida, fusionné), Odoo. Orchestration : Airflow (ADR-015, proposée).
+- Mocks : IFS, Progessi, Yooz (DL-46), Lucca (DL-47, Aida, fusionné), Odoo. Orchestration : Airflow (ADR-015).
 - DL-49 en cours (Youcef) : données synthétiques v2. AdventureWorks (lignes de facture), Faker `fr_FR` (collaborateurs), SIRENE stock du 01/12/2026 (raisons sociales, personnes morales 5xxx). Profils `small` (CI) et `full` (10 000 collaborateurs, 5 000 fournisseurs, 50 000 temps). Voir `synthetic_data/SOURCE.md`. `DATA_POLICY.md` mis à jour.
 - Oral validé (16/12). Jira : DL-114 fermé, DL-70 « Airflow ou Dagster ». Stack : PostgreSQL seul (ADR-010).
 - Qualité : `docs/QUALITY_RULES.md` (DL-43) ; `pipelines/quality.py` : doublons, incohérences, orphelins, sans commande, écart facture/commande (DL-55, 57, 56, 58), 100 % détectés. ADR-013 : `PurchaseOrderLine` (contrats 1.1.0). Rapport v1 (DL-59) : `make quality-report` → `reports/qualite/` (HTML, CSV, JSON).
@@ -28,7 +28,7 @@
 - Branches distantes `feat/DL-34`, `feat/dl-34`, `feat/DL-48-mocks-ifs-progessi` : à supprimer si plus utilisées.
 - Poste de Youcef : conteneurs Podman `dl-odoo` (Odoo 19, http://localhost:8069, base `datalift`, 50 factures v2) et `dl-odoo-db` laissés ouverts ; arrêt : `podman stop dl-odoo dl-odoo-db`.
 - SIREN/SIRET dans `Supplier` : ADR si besoin. Quantités non rapprochées (Yooz n'en a pas).
-- OpenRouter : compte, crédit, clé. FORTIL : valider Odoo et Personio. ADR-015 Airflow (DL-70) proposée, à valider. En attente : interface (DL-62), fine-tuning (M2).
+- OpenRouter : compte, crédit, clé. FORTIL : valider Odoo et Personio. ADR-015 Airflow (DL-70) adoptée. En attente : interface (DL-62), fine-tuning (M2).
 - Poste WSL de Yannis : `uv sync` derrière le proxy avec `SSL_CERT_FILE` ; `documentation/` ignoré en local.
 
 ## Fichiers touchés récemment

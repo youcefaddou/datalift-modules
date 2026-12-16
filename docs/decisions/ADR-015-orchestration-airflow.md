@@ -1,6 +1,6 @@
 # ADR-015 — Orchestration des flux : Apache Airflow
 
-- **Statut :** proposée
+- **Statut :** adoptée
 - **Date :** 2026-12-16
 - **Auteur :** Youcef Addou
 
