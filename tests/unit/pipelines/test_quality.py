@@ -1,4 +1,4 @@
-"""Detection measured on the ground truth (docs/QUALITY_RULES.md, DL-55, DL-57)."""
+"""Detection measured on the ground truth (docs/QUALITY_RULES.md, DL-55, DL-56, DL-57)."""
 
 from collections import defaultdict
 from decimal import Decimal
@@ -12,7 +12,9 @@ from pipelines.quality import (
     detect_amounts,
     detect_duplicates,
     detect_hours,
+    detect_invoices_without_po,
     detect_missing,
+    detect_orphans,
 )
 from synthetic_data.build_defects import inject
 from synthetic_data.defects import DefectType
@@ -25,6 +27,15 @@ RULE_OF = {
     DefectType.AMOUNT_MISMATCH: "Q-AMOUNT",
     DefectType.MISSING_FIELD: "Q-MISSING",
     DefectType.HOURS_OUT_OF_RANGE: "Q-HOURS",
+    DefectType.UNKNOWN_SUPPLIER: "Q-ORPHAN",
+    DefectType.UNKNOWN_EMPLOYEE: "Q-ORPHAN",
+    DefectType.INVOICE_WITHOUT_PO: "Q-NO-PO",
+}
+# DL-56 asks for every injected orphan reference, not 90 %.
+ALL_REQUIRED = {
+    DefectType.UNKNOWN_SUPPLIER,
+    DefectType.UNKNOWN_EMPLOYEE,
+    DefectType.INVOICE_WITHOUT_PO,
 }
 
 
@@ -57,7 +68,8 @@ def test_detection_rate_reaches_threshold(defective, defect_type):
     hits = [
         d for d in expected if d["record_id"] in found[rule] or d["original_value"] in found[rule]
     ]
-    assert len(hits) / len(expected) >= THRESHOLD, (defect_type, len(hits), len(expected))
+    threshold = 1.0 if defect_type in ALL_REQUIRED else THRESHOLD
+    assert len(hits) / len(expected) >= threshold, (defect_type, len(hits), len(expected))
 
 
 def test_no_false_positive_on_clean_data(clean):
@@ -159,3 +171,30 @@ def test_hours_range_is_blocking_and_duration_gap_is_warning(hours, severities):
     }
     assert {a.severity for a in detect_hours({"time_entries": [record]})} == severities
     assert Decimal(hours) >= 0
+
+
+def test_orphans_ignore_empty_references_and_unread_objects():
+    data = {
+        "suppliers": [{"datalift_id": "S1"}],
+        "supplier_invoices": [
+            {"datalift_id": "ok", "supplier_datalift_id": "S1"},
+            {"datalift_id": "orphan", "supplier_datalift_id": "S9"},
+            {"datalift_id": "empty", "supplier_datalift_id": None},
+        ],
+        "time_entries": [{"datalift_id": "t", "employee_datalift_id": "E9"}],  # no employees
+    }
+    assert [(a.record_id, a.field) for a in detect_orphans(data)] == [
+        ("orphan", "supplier_datalift_id")
+    ]
+
+
+def test_invoice_without_or_with_unknown_purchase_order():
+    data = {
+        "purchase_orders": [{"datalift_id": "PO1"}],
+        "supplier_invoices": [
+            {"datalift_id": "ok", "purchase_order_datalift_id": "PO1"},
+            {"datalift_id": "none", "purchase_order_datalift_id": None},
+            {"datalift_id": "unknown", "purchase_order_datalift_id": "PO-9999"},
+        ],
+    }
+    assert [a.record_id for a in detect_invoices_without_po(data)] == ["none", "unknown"]

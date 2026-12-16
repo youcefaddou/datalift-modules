@@ -1,6 +1,6 @@
 """Quality rules on silver records (docs/QUALITY_RULES.md).
 
-Q-DUP (DL-55), Q-AMOUNT, Q-MISSING, Q-HOURS (DL-57). Input: silver records as dicts (JSON
+Q-DUP (DL-55), Q-AMOUNT, Q-MISSING, Q-HOURS (DL-57), Q-ORPHAN, Q-NO-PO (DL-56). Input: silver records as dicts (JSON
 form, before contract validation), keyed by object name like the synthetic dataset.
 """
 
@@ -27,6 +27,13 @@ BUSINESS_KEYS: dict[str, list[tuple[str, ...]]] = {
     "employees": [("emp_no",), ("email",)],
     "time_entries": [("employee_datalift_id", "work_effort_id", "from_date")],
 }
+# Q-ORPHAN: (object, reference field, referenced object).
+REFERENCES = (
+    ("supplier_invoices", "supplier_datalift_id", "suppliers"),
+    ("purchase_orders", "supplier_datalift_id", "suppliers"),
+    ("time_entries", "employee_datalift_id", "employees"),
+    ("time_entries", "project_datalift_id", "projects"),
+)
 REQUIRED: dict[str, tuple[str, ...]] = {
     "supplier_invoices": (
         "invoice_no",
@@ -143,7 +150,46 @@ def detect_hours(dataset: Dataset) -> Iterator[Anomaly]:
             yield _anomaly("Q-HOURS", obj, record, "hours", WARNING, detail)
 
 
-DETECTORS = (detect_duplicates, detect_amounts, detect_missing, detect_hours)
+def _ids(dataset: Dataset, obj: str) -> set[str]:
+    return {str(r[ID]) for r in dataset.get(obj, []) if not _empty(r.get(ID))}
+
+
+def detect_orphans(dataset: Dataset) -> Iterator[Anomaly]:
+    """Q-ORPHAN: a filled reference that points to no record of the referenced object."""
+    for obj, field, target in REFERENCES:
+        if obj not in dataset or target not in dataset:
+            continue  # Referenced object not read: nothing to compare with.
+        known = _ids(dataset, target)
+        for record in dataset[obj]:
+            value = record.get(field)
+            if not _empty(value) and str(value) not in known:
+                detail = f"{value} absent de {target}"
+                yield _anomaly("Q-ORPHAN", obj, record, field, BLOCKING, detail)
+
+
+def detect_invoices_without_po(dataset: Dataset) -> Iterator[Anomaly]:
+    """Q-NO-PO: invoice with no purchase order, or with an order absent from purchase_orders."""
+    obj, field = "supplier_invoices", "purchase_order_datalift_id"
+    if obj not in dataset:
+        return
+    known = _ids(dataset, "purchase_orders")
+    for record in dataset[obj]:
+        value = record.get(field)
+        if _empty(value):
+            yield _anomaly("Q-NO-PO", obj, record, field, BLOCKING, "aucune commande d'achat")
+        elif "purchase_orders" in dataset and str(value) not in known:
+            detail = f"commande {value} absente de purchase_orders"
+            yield _anomaly("Q-NO-PO", obj, record, field, BLOCKING, detail)
+
+
+DETECTORS = (
+    detect_duplicates,
+    detect_amounts,
+    detect_missing,
+    detect_hours,
+    detect_orphans,
+    detect_invoices_without_po,
+)
 
 
 def detect_all(dataset: Dataset) -> list[Anomaly]:
