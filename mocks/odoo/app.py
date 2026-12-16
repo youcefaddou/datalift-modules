@@ -2,7 +2,8 @@
 
 Only what the Odoo connector reads: `res.partner`, `account.move`, `account.move.line`, with
 `search_read`, `search`, `search_count` and `read`. Formats and errors copied from a real
-Odoo 19 (see mocks/specs/odoo/SOURCE.md). Data: synthetic dataset v2, regenerated at startup.
+Odoo 19 (see mocks/specs/odoo/SOURCE.md). Data: synthetic dataset v2, regenerated at startup
+(DATALIFT_MOCK_* variables, see synthetic_data/mock_data.py).
 Domains: list of [field, operator, value] joined by AND (no '|', '&', '!').
 """
 
@@ -16,7 +17,8 @@ from typing import Any
 from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
-from synthetic_data.generator import EXTRACTED_AT, PROFILES, generate
+from synthetic_data.generator import EXTRACTED_AT
+from synthetic_data.mock_data import dataset
 
 API_KEY = os.environ.get("ODOO_MOCK_API_KEY", "datalift-mock-key")
 COMPANY = [1, "DataLift Fictif"]
@@ -41,51 +43,66 @@ class OdooError(Exception):
         self.status, self.name, self.message = status, name, message
 
 
-def _money(value: Decimal | None) -> float:
+def _money(value: Any) -> float:
     return float(value or 0)
 
 
-def build_store(seed: int = 42, profile: str = "small") -> dict[str, list[dict[str, Any]]]:
-    """Synthetic dataset v2 in Odoo record format."""
-    data = generate(seed, PROFILES[profile])
+def build_store(seed: int = 42, profile: str = "small", defects: bool = False) -> dict[str, list]:
+    """Dataset v2 (with injected defects on request) in Odoo record format."""
+    data = dataset(seed, profile, defects)
     partners, partner_of = [], {}
     for n, supplier in enumerate(data["suppliers"], start=10):
-        partners.append({"id": n, "name": supplier.name, "ref": supplier.supplier_id})
-        partner_of[supplier.supplier_id] = [n, supplier.name]
-    orders = {o.datalift_id: o.order_no for o in data["purchase_orders"]}
+        partners.append({"id": n, "name": supplier["name"], "ref": supplier["supplier_id"]})
+        partner_of[supplier["supplier_id"]] = [n, supplier["name"]]
+    supplier_ids = {s["datalift_id"] for s in data["suppliers"]}
+    orders = {o["datalift_id"]: o["order_no"] for o in data["purchase_orders"]}
     moves, lines, per_month = [], [], defaultdict(int)
-    invoices = sorted(data["supplier_invoices"], key=lambda i: (i.invoice_date, i.invoice_no))
+    invoices = sorted(
+        data["supplier_invoices"], key=lambda i: (i["invoice_date"], i["datalift_id"])
+    )
     for move_id, invoice in enumerate(invoices, start=1):
-        month = invoice.invoice_date.strftime("%Y/%m")
+        identity = invoice["identity"]
+        if invoice["supplier_datalift_id"] not in supplier_ids:  # UNKNOWN_SUPPLIER defect
+            identity = invoice["supplier_datalift_id"]
+            partner_of.setdefault(identity, [len(partners) + 10, f"Fournisseur {identity}"])
+            if partner_of[identity][0] not in {p["id"] for p in partners}:
+                partners.append(
+                    {
+                        "id": partner_of[identity][0],
+                        "name": partner_of[identity][1],
+                        "ref": identity,
+                    }
+                )
+        month = invoice["invoice_date"][:7].replace("-", "/")
         per_month[month] += 1
         name = f"BILL/{month}/{per_month[month]:04d}"
         moves.append(
             {
                 "id": move_id,
                 "name": name,
-                "ref": invoice.invoice_no,
+                "ref": invoice["invoice_no"] or False,
                 "move_type": "in_invoice",
                 "state": "posted",
-                "partner_id": partner_of[invoice.identity],
-                "invoice_date": invoice.invoice_date.isoformat(),
-                "invoice_date_due": invoice.due_date.isoformat() if invoice.due_date else False,
-                "invoice_origin": orders.get(invoice.purchase_order_datalift_id) or False,
+                "partner_id": partner_of[identity],
+                "invoice_date": invoice["invoice_date"],
+                "invoice_date_due": invoice["due_date"] or False,
+                "invoice_origin": orders.get(invoice["purchase_order_datalift_id"]) or False,
                 "currency_id": EUR,
-                "amount_untaxed": _money(invoice.net_curr_amount),
-                "amount_tax": _money(invoice.vat_curr_amount),
-                "amount_total": _money(invoice.gross_curr_amount),
+                "amount_untaxed": _money(invoice["net_curr_amount"]),
+                "amount_tax": _money(invoice["vat_curr_amount"]),
+                "amount_total": _money(invoice["gross_curr_amount"]),
                 "company_id": COMPANY,
                 "write_date": WRITE_DATE,
             }
         )
-        for n, line in enumerate(invoice.lines):
-            net = line.net_curr_amount or Decimal(0)
+        for n, line in enumerate(invoice["lines"]):
+            net = Decimal(str(line["net_curr_amount"] or 0))
             lines.append(
                 {
                     "id": len(lines) + 1,
-                    "move_id": [move_id, f"{name} ({invoice.invoice_no})"],
+                    "move_id": [move_id, f"{name} ({invoice['invoice_no']})"],
                     "sequence": 100 + n,
-                    "name": line.description or False,
+                    "name": line["description"] or False,
                     "quantity": 1.0,
                     "price_unit": float(net),
                     "price_subtotal": float(net),
@@ -140,8 +157,9 @@ def create_app(store: dict[str, list[dict[str, Any]]] | None = None) -> FastAPI:
         store
         if store is not None
         else build_store(
-            int(os.environ.get("ODOO_MOCK_SEED", "42")),
-            os.environ.get("ODOO_MOCK_PROFILE", "small"),
+            int(os.environ.get("DATALIFT_MOCK_SEED", "42")),
+            os.environ.get("DATALIFT_MOCK_PROFILE", "small"),
+            os.environ.get("DATALIFT_MOCK_DEFECTS") == "1",
         )
     )
 

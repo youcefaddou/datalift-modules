@@ -52,3 +52,21 @@ make synth-defects            # graine 42, sortie dans synthetic_data/output/v1_
 ```
 
 Catalogue des défauts, champs visés et format de la vérité terrain : [DEFECTS.md](DEFECTS.md).
+
+## Jeu v2 dans les API simulées (DL-49)
+
+Par défaut, chaque mock garde son petit `seed.json`. Pour lui faire servir le jeu v2 :
+
+```bash
+DATALIFT_MOCK_DATA=v2 make mocks                      # jeu propre, profil small
+DATALIFT_MOCK_DATA=v2 DATALIFT_MOCK_DEFECTS=1 make mocks   # avec les défauts de DEFECTS.md
+DATALIFT_MOCK_DATA=v2 DATALIFT_MOCK_PROFILE=full make mocks
+```
+
+| Mock | Contenu v2 |
+| --- | --- |
+| Odoo (:8005, source du flux 1) | Fournisseurs, factures validées et leurs lignes ; toujours le jeu v2 (défauts si `DATALIFT_MOCK_DEFECTS=1`) |
+| Lucca (:8004, source du flux 2) | Collaborateurs, un contrat et un poste actifs chacun ; un doublon injecté a un nouvel identifiant Lucca |
+| IFS (:8001, cible) | Données de référence seulement : fournisseurs, commandes et lignes, projets. Collaborateurs, factures et temps vides : ils arrivent par les flux 2, 1 et 3 |
+
+Conversion : `synthetic_data/mock_data.py`. Vrai Odoo : `make load-odoo`. Tests : `uv run pytest -q tests/unit/synthetic_data/test_mock_data.py`

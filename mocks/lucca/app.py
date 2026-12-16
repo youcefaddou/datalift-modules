@@ -29,6 +29,10 @@ CLIENT_SECRET = os.environ.get("LUCCA_MOCK_CLIENT_SECRET", "datalift-mock-secret
 SEED: dict[str, list[dict[str, Any]]] = json.loads(
     (Path(__file__).parent / "seed.json").read_text()
 )
+if os.environ.get("DATALIFT_MOCK_DATA") == "v2":  # DL-49: dataset v2 instead of seed.json
+    from synthetic_data.mock_data import dataset, lucca_seed
+
+    SEED = lucca_seed(dataset(), SEED)
 
 Row = dict[str, Any]
 

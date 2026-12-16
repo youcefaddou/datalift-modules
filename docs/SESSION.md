@@ -16,7 +16,7 @@
 ## Prochaine étape
 
 - ADR-012 : `assert_read_contract` pour les connecteurs sources (Lucca DL-51, Progessi DL-94).
-- Suite Youcef : DL-48 (temps IFS, projection `TimeCardManagerHandling` confirmée, contenu reconstitué), DL-49 (v2 dans les mocks IFS, Lucca).
+- DL-48 fait : temps IFS (`TimeCardManagerHandling`/`TimeCardDaySet`, nom confirmé, contenu reconstitué). DL-49 fait : `DATALIFT_MOCK_DATA=v2` (+ `DATALIFT_MOCK_DEFECTS=1`) pour IFS, Lucca, Odoo.
 - Sprint 2 : chacun choisit ses tickets. Youcef a fini DL-43, 50, 52, 54 à 59. Libres : DL-60, 118.
 - Yasser : déploiement VPS (`make up`, `docker stats`), puis adopter l'ADR-009.
 - DL-48 : saisie des temps IFS (`TimeCardManagerHandling`), quand Youcef aura accès à IFS.
