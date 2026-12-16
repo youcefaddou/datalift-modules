@@ -84,7 +84,21 @@ BILL_SCHEMA: dict[str, Any] = {
         "write_date": {"type": "string"},
         "lines": {"type": "array", "items": {"type": "object"}},
     },
-    "required": ["id", "partner_id", "amount_total", "lines"],
+    # Every field the silver conversion reads (DL-60): a missing one breaks the contract test.
+    "required": [
+        "id",
+        "ref",
+        "partner_id",
+        "partner_ref",
+        "invoice_date",
+        "invoice_date_due",
+        "invoice_origin",
+        "currency_id",
+        "amount_untaxed",
+        "amount_tax",
+        "amount_total",
+        "lines",
+    ],
     "additionalProperties": True,
 }
 

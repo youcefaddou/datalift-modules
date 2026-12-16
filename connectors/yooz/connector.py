@@ -57,7 +57,20 @@ INVOICE_SCHEMA: dict[str, Any] = {
         "YZ_ORDER_NUMBER_YZ_INVOICE": {"type": ["string", "null"]},
         "YZ_INVOICE_LINE": {"type": "array", "items": {"type": "object"}},
     },
-    "required": ["yoozNumber", "creationDate"],
+    # Every field the silver conversion reads (DL-60): a missing one breaks the contract test.
+    "required": [
+        "yoozNumber",
+        "creationDate",
+        "thirdPartyCode",
+        "currency",
+        "amount",
+        "taxAmount",
+        "totalAmount",
+        "YZ_INVOICE_NUMBER_YZ_INVOICE",
+        "YZ_INVOICE_DATE_YZ_INVOICE",
+        "YZ_DUE_DATE_YZ_INVOICE",
+        "YZ_ORDER_NUMBER_YZ_INVOICE",
+    ],
     "additionalProperties": True,
 }
 
