@@ -12,6 +12,7 @@
 - Oral validé (16/12). Jira : DL-114 fermé, DL-70 « Airflow ou Dagster ». Stack : PostgreSQL seul (ADR-010).
 - Qualité : `docs/QUALITY_RULES.md` (DL-43) ; `pipelines/quality.py` : doublons, incohérences, orphelins, sans commande, écart facture/commande (DL-55, 57, 56, 58), 100 % détectés. ADR-013 : `PurchaseOrderLine` (contrats 1.1.0). Rapport v1 (DL-59) : `make quality-report` → `reports/qualite/` (HTML, CSV, JSON).
 - Flux 1 = Odoo vers IFS (ADR-014, Yooz reste au catalogue). Odoo 19 réel + API simulée `mocks/odoo` (:8005), `make load-odoo`, connecteur Odoo (DL-124, DL-125). Chaîne : connecteur → bronze → silver + `silver_identity_map` → qualité → rapport.
+- Profilage Bronze (DL-53) : `pipelines/profiling.py` découvre les tables `bronze_`, calcule volume, types, NULL et valeurs distinctes, puis exporte `reports/profiling/bronze_profile.csv`.
 
 ## Prochaine étape
 
@@ -34,6 +35,6 @@
 ## Fichiers touchés récemment
 
 - `connectors/odoo/`, `mocks/odoo/`, `synthetic_data/load_odoo.py`, `synthetic_data/mock_data.py`, `mocks/ifs/` (temps), ADR-014
-- `pipelines/` (bronze, silver, quality, quality_report), `contracts/v1/purchase_order_line.py` (ADR-013), `.env.example`
 
 Tests : `make test` (ou `uv run pytest -q`) ; bronze : `DATALIFT_TEST_DATABASE_URL` (voir `pipelines/README.md`)
+- `pipelines/` (bronze, profiling, silver, quality, quality_report), `contracts/v1/purchase_order_line.py` (ADR-013), `.env.example`

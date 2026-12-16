@@ -73,3 +73,29 @@ Dans `reports/qualite/` (ignoré par Git) :
 | `synthese.json` | Les chiffres de la synthèse |
 
 `--data` accepte tout dossier de fichiers silver JSON (un fichier par table). Profil `full` : environ 130 000 enregistrements traités en moins d'une seconde.
+
+## Profilage Bronze (DL-53)
+
+Le profiler Bronze fournit une vue d'ensemble en lecture seule de toutes les tables Bronze du schema PostgreSQL courant.
+
+Il detecte automatiquement les tables dont le nom commence par `bronze_`.
+
+Pour chaque table et chaque colonne, il calcule :
+- Le nombre total de lignes.
+- Le type de donnees PostgreSQL.
+- Le nombre de valeurs NULL.
+- Le pourcentage de valeurs NULL.
+- Le nombre de valeurs distinctes.
+
+Les resultats sont exportes au format CSV dans :
+
+`reports/profiling/bronze_profile.csv`
+
+Pour lancer le profilage :
+
+```powershell
+uv run python -m pipelines.profiling
+```
+
+La variable d'environnement `DATABASE_URL` doit etre configuree.
+Le profiler ne modifie aucune table Bronze.
