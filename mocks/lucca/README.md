@@ -5,8 +5,8 @@ API simulée de Lucca (source du flux 2, Lucca vers IFS), en lecture seule. Elle
 ## Lancer
 
 ```bash
-uv run uvicorn mocks.lucca.app:app --port 8003   # seul
-make mocks                                        # avec IFS (8001) et Progessi (8002)
+uv run uvicorn mocks.lucca.app:app --port 8004   # seul
+make mocks                                        # avec IFS, Progessi et Yooz
 make up                                           # dans Docker, service mock-lucca
 ```
 
@@ -15,15 +15,15 @@ make up                                           # dans Docker, service mock-lu
 Toutes les routes demandent un jeton OAuth (client credentials). Identifiants : variables `LUCCA_MOCK_CLIENT_ID` et `LUCCA_MOCK_CLIENT_SECRET`, par défaut `datalift-mock` et `datalift-mock-secret`.
 
 ```bash
-TOKEN=$(curl -s -X POST http://localhost:8003/connect/token \
+TOKEN=$(curl -s -X POST http://localhost:8004/connect/token \
   -d grant_type=client_credentials -d client_id=datalift-mock -d client_secret=datalift-mock-secret \
   | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
 
-curl -H "Authorization: Bearer $TOKEN" "http://localhost:8003/lucca-api/employees?status=active&limit=2"
-curl -H "Authorization: Bearer $TOKEN" "http://localhost:8003/lucca-api/employments?employee.id=1001"
-curl -H "Authorization: Bearer $TOKEN" "http://localhost:8003/lucca-api/departments/301"
-curl -H "Authorization: Bearer $TOKEN" "http://localhost:8003/lucca-api/job-positions?employment.id=2000,2001"
-curl -H "Authorization: Bearer $TOKEN" "http://localhost:8003/lucca-api/employees?applicableJobPosition.department.id=301"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8004/lucca-api/employees?status=active&limit=2"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8004/lucca-api/employments?employee.id=1001"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8004/lucca-api/departments/301"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8004/lucca-api/job-positions?employment.id=2000,2001"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8004/lucca-api/employees?applicableJobPosition.department.id=301"
 ```
 
 ## Routes servies

@@ -15,7 +15,7 @@ from contracts.connector import (
     UnknownObjectTypeError,
     WriteResult,
 )
-from contracts.connector_contract import assert_connector_contract
+from contracts.connector_contract import assert_connector_contract, assert_read_contract
 
 SUPPLIER_SCHEMA = {
     "type": "object",
@@ -108,3 +108,26 @@ def test_contract_catches_a_non_idempotent_write() -> None:
 
     with pytest.raises(AssertionError, match="duplicates"):
         assert_connector_contract(Duplicating(), "suppliers", RECORDS, "SupplierId")
+
+
+def test_read_contract_on_a_source_already_filled() -> None:
+    c = FakeConnector()
+    c.write("suppliers", RECORDS)
+    assert_read_contract(c, "suppliers", "SupplierId")
+
+
+def test_read_contract_needs_enough_records() -> None:
+    with pytest.raises(AssertionError, match="at least 3"):
+        assert_read_contract(FakeConnector(), "suppliers", "SupplierId")
+
+
+def test_read_contract_catches_a_page_read_twice() -> None:
+    class Stuck(FakeConnector):
+        def read_page(self, object_type: str, cursor: str | None = None, page_size: int = 100):
+            page = super().read_page(object_type, None, page_size)  # always the first page
+            return Page(page.records, page.next_cursor if cursor is None else None)
+
+    c = Stuck()
+    c.write("suppliers", RECORDS)
+    with pytest.raises(AssertionError, match="twice"):
+        assert_read_contract(c, "suppliers", "SupplierId")

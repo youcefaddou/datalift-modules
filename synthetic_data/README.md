@@ -2,39 +2,44 @@
 
 Générateurs de données synthétiques. Chaque défaut injecté est documenté (type, proportion) pour mesurer la détection.
 
-## Jeu v1 (DL-37)
+## Jeu v2 (DL-49, à partir du jeu v1 de DL-37)
 
-Données propres des 3 flux du M1, au format silver (`contracts/v1`). Le jeu v1 ne contient aucun défaut injecté.
+Données propres des 3 flux du M1, au format silver (`contracts/v1`), sans défaut injecté.
 
 ```bash
-make synth            # graine 42, sortie dans synthetic_data/output/v1/
-make synth SEED=7     # autre graine
+make sources                # une fois par poste : AdventureWorks + stock SIRENE (~1 Go)
+make synth                  # profil small, graine 42 : synthetic_data/output/v2/small/
+make synth PROFILE=full     # profil full : synthetic_data/output/v2/full/
+make synth SEED=7           # autre graine
 ```
 
-La sortie n'est pas commitée : avec la même graine, le générateur produit exactement les mêmes fichiers.
+Sources et licences : [SOURCE.md](SOURCE.md). Sans `make sources`, les fournisseurs portent des noms de sociétés Faker. La sortie n'est pas commitée : avec la même graine et les mêmes sources, le générateur produit exactement les mêmes fichiers.
 
-### Volumes par défaut
+### Volumes
 
-| Fichier | Objet | Source simulée | Volume |
-| --- | --- | --- | --- |
-| `suppliers.json` | Fournisseurs | IFS | 20 |
-| `purchase_orders.json` | Commandes d'achat | IFS | 60 |
-| `supplier_invoices.json` | Factures fournisseurs (1 à 3 lignes) | Yooz | 50 |
-| `employees.json` | Collaborateurs | Lucca | 40 |
-| `projects.json` | Projets (4 projets client avec 1 sous-projet chacun) | Progessi | 8 |
-| `time_entries.json` | Saisies de temps (1 par collaborateur et jour ouvré, 4 semaines) | Progessi | 800 |
+| Fichier | Objet | Source simulée | small | full |
+| --- | --- | --- | --- | --- |
+| `suppliers.json` | Fournisseurs | IFS | 20 | 5 000 |
+| `purchase_orders.json` | Commandes d'achat | IFS | 60 | 15 000 |
+| `purchase_order_lines.json` | Lignes de commande (montants AdventureWorks, quantité 1) | IFS | 138 | 33 198 |
+| `supplier_invoices.json` | Factures fournisseurs | Yooz | 50 | 12 000 |
+| `employees.json` | Collaborateurs | Lucca | 40 | 10 000 |
+| `projects.json` | Projets (1 projet client + 1 sous-projet par client) | Progessi | 8 | 100 |
+| `time_entries.json` | Saisies de temps (1 par collaborateur et jour ouvré) | Progessi | 800 (4 semaines) | 50 000 (1 semaine) |
 
-Les volumes se règlent dans la classe `Volumes` de `generator.py`.
+Le profil `full` se génère en quelques secondes (environ 60 Mo de JSON). Les profils sont définis dans `PROFILES` de `generator.py`.
 
 ### Règles de génération
 
-- Chaque facture correspond à une seule commande ; 10 commandes ne sont pas facturées. La facture porte le fournisseur de sa commande.
-- Montant HT de la facture = somme des lignes, TVA à 20 %, montant TTC = HT + TVA.
+- Fournisseurs : raisons sociales SIRENE (sociétés actives, catégorie juridique 5xxx), pays FR.
+- Collaborateurs : prénoms et noms Faker `fr_FR`. Emails `prenom.nom.0001@exemple.invalid`, téléphones dans la plage ARCEP réservée à la fiction (06 39 98 xx xx, d'où 10 000 collaborateurs au plus).
+- Chaque facture correspond à une seule commande ; une partie des commandes n'est pas facturée. La facture porte le fournisseur de sa commande.
+- Lignes de commande : nombre de lignes et montants copiés d'une commande AdventureWorks tirée au hasard ; TTC = HT + TVA à 20 %, arrondie par ligne.
+- Lignes de facture : exactement les lignes de la commande facturée (1 à 30 lignes, de 37 à 249 420 par ligne). Montant HT = somme des lignes, TVA à 20 %, TTC = HT + TVA.
 - Les commandes sont passées entre le 01/08 et le 30/09/2026. Une facture est émise 5 à 30 jours après sa commande, avec une échéance à 30 jours.
-- Les temps sont saisis du 05/10 au 30/10/2026, sur les jours ouvrés, entre 7 h et 8 h par jour. Ils portent sur 1 ou 2 sous-projets par collaborateur.
+- Les temps sont saisis à partir du 05/10/2026, sur les jours ouvrés, entre 7 h et 8 h par jour, sur 1 ou 2 sous-projets par collaborateur.
 - Date d'extraction fixe (`extracted_at` = 2026-11-02T06:00Z). Aucune date du jeu n'est postérieure à l'extraction.
 - `datalift_id` est un UUID v5 calculé à partir du type d'objet, de `source_system` et de `source_id`. Il est donc stable d'une exécution à l'autre.
-- Les noms sont manifestement fictifs (« Fictif », « Exemple »…) et les emails utilisent le domaine réservé `exemple.invalid`.
 
 Tests : `uv run pytest -q tests/unit/synthetic_data`
 

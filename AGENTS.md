@@ -66,6 +66,7 @@ Aucune attribution d'IA dans les commits, PR ou fichiers (pas de `Co-Authored-By
 | `docs/DATA_POLICY.md`   | Manipulation de données ou de specs              |
 | `docs/ROADMAP.md`       | Planification d'un sprint ou d'une journée Ydays |
 | `docs/GLOSSARY.md`      | Terme métier inconnu                             |
+| `docs/QUALITY_RULES.md` | Règles de qualité, détection des anomalies       |
 | `docs/ONBOARDING.md`    | Arrivée d'un membre, installation du poste       |
 | `docs/decisions/`       | Avant de remettre en cause un choix               |
 

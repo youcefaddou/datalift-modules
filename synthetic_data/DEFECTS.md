@@ -6,6 +6,8 @@ Code : `synthetic_data/defects.py` (injecteur) et `synthetic_data/build_defects.
 
 ## Catalogue
 
+Règles de détection correspondantes et seuils : [docs/QUALITY_RULES.md](../docs/QUALITY_RULES.md).
+
 | Code | Flux | Objet visé | Défaut injecté | Détection attendue |
 | --- | --- | --- | --- | --- |
 | `DUPLICATE` | 1, 2, 3 | tout objet | Copie d'un enregistrement, même contenu, identifiant technique suffixé `-DUP` | Doublon détecté |
@@ -86,7 +88,7 @@ Les défauts sont injectés dans les données au format silver (`contracts/v1`).
 | `time_entries.json` | 3 | `HOURS_OUT_OF_RANGE` | `hours` |
 | `time_entries.json` | 3 | `MISSING_FIELD` | `work_effort_id` |
 
-`suppliers.json`, `purchase_orders.json` et `projects.json` restent identiques au jeu propre.
+`suppliers.json`, `purchase_orders.json`, `purchase_order_lines.json` et `projects.json` restent identiques au jeu propre.
 
 Avec la graine 42 : 162 défauts (2 de chaque type sur les 50 factures et les 40 collaborateurs, 34 à 40 de chaque type sur les 800 saisies de temps).
 

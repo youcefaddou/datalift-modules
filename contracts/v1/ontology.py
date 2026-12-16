@@ -16,6 +16,7 @@ from contracts.v1.base import CommonModel
 from contracts.v1.employee import Employee
 from contracts.v1.project import Project
 from contracts.v1.purchase_order import PurchaseOrder
+from contracts.v1.purchase_order_line import PurchaseOrderLine
 from contracts.v1.supplier import Supplier
 from contracts.v1.supplier_invoice import InvoiceLine, SupplierInvoice
 from contracts.v1.time_entry import TimeEntry
@@ -86,6 +87,8 @@ LINKS: list[Link] = [
          "purchase_order_datalift_id", "Yooz order number = IFS PurchaseOrder.OrderNo"),
     Link("lines", SupplierInvoice, InvoiceLine, "1:N", True, InvoiceLine, "supplier_invoice_datalift_id",
          "IFS navigation ManSuppInvoiceItems"),
+    Link("lines", PurchaseOrder, PurchaseOrderLine, "1:N", True, PurchaseOrderLine,
+         "purchase_order_datalift_id", "IFS PurchaseOrderLineNopart.OrderNo = PurchaseOrder.OrderNo"),
     Link("supplier", PurchaseOrder, Supplier, "N:1", True, PurchaseOrder, "supplier_datalift_id",
          "IFS PurchaseOrder.VendorNo = SupplierInfoGeneral.SupplierId"),
     Link("employee", TimeEntry, Employee, "N:1", True, TimeEntry, "employee_datalift_id",

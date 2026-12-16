@@ -12,6 +12,7 @@ from contracts import (
     InvoiceLine,
     Project,
     PurchaseOrder,
+    PurchaseOrderLine,
     Supplier,
     SupplierInvoice,
     TimeEntry,
@@ -26,7 +27,7 @@ LINEAGE = {
 
 
 def test_schema_is_versioned() -> None:
-    assert CONTRACT_VERSION == "1.0.0"
+    assert CONTRACT_VERSION == "1.1.0"
 
 
 def test_supplier_uses_source_aliases_and_lineage() -> None:
@@ -156,7 +157,16 @@ def test_each_lineage_field_is_required(missing_field: str) -> None:
 
 
 def test_every_declared_field_has_source_metadata() -> None:
-    models = (Supplier, PurchaseOrder, SupplierInvoice, InvoiceLine, Employee, Project, TimeEntry)
+    models = (
+        Supplier,
+        PurchaseOrder,
+        PurchaseOrderLine,
+        SupplierInvoice,
+        InvoiceLine,
+        Employee,
+        Project,
+        TimeEntry,
+    )
     for model in models:
         for field in model.model_fields.values():
             source = (field.json_schema_extra or {}).get("source")
@@ -173,9 +183,30 @@ def test_checked_in_json_schema_contains_all_contracts() -> None:
     assert set(schema["models"]) == {
         "Supplier",
         "PurchaseOrder",
+        "PurchaseOrderLine",
         "SupplierInvoice",
         "InvoiceLine",
         "Employee",
         "Project",
         "TimeEntry",
     }
+
+
+def test_purchase_order_line_accepts_ifs_fields() -> None:
+    line = PurchaseOrderLine(
+        **LINEAGE,
+        OrderNo="PO-0001",
+        LineNo="1",
+        ReleaseNo="1",
+        BuyQtyDue=1,
+        BuyUnitPrice="600.00",
+        NetAmtCurr="600.00",
+        GrossAmtCurr="720.00",
+        CurrencyCode="EUR",
+        purchase_order_datalift_id="po-dl",
+    )
+    assert line.net_amt_curr == Decimal("600.00") and line.buy_qty_due == Decimal(1)
+    with pytest.raises(ValidationError):
+        PurchaseOrderLine(
+            **LINEAGE, OrderNo="PO-1", LineNo="1", BuyQtyDue=-1, purchase_order_datalift_id="po-dl"
+        )

@@ -8,6 +8,22 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      # Bronze tests (DL-52) run against a real PostgreSQL, same version as infra/.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: datalift
+          POSTGRES_PASSWORD: datalift-ci
+          POSTGRES_DB: datalift
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U datalift"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATALIFT_TEST_DATABASE_URL: postgresql://datalift:datalift-ci@localhost:5432/datalift
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

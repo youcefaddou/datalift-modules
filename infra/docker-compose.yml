@@ -48,13 +48,22 @@ services:
     command: uvicorn mocks.progessi.app:app --host 0.0.0.0 --port 8002
     ports: ["127.0.0.1:8002:8002"]
 
+  mock-yooz:
+    <<: *mock
+    command: uvicorn mocks.yooz.app:app --host 0.0.0.0 --port 8003
+    environment:
+      YOOZ_MOCK_USERNAME: ${YOOZ_MOCK_USERNAME:-datalift-mock}
+      YOOZ_MOCK_PASSWORD: ${YOOZ_MOCK_PASSWORD:-datalift-mock-password}
+      YOOZ_MOCK_APPLICATION_ID: ${YOOZ_MOCK_APPLICATION_ID:-datalift-mock-application}
+    ports: ["127.0.0.1:8003:8003"]
+
   mock-lucca:
     <<: *mock
-    command: uvicorn mocks.lucca.app:app --host 0.0.0.0 --port 8003
+    command: uvicorn mocks.lucca.app:app --host 0.0.0.0 --port 8004
     environment:
       LUCCA_MOCK_CLIENT_ID: ${LUCCA_MOCK_CLIENT_ID:-datalift-mock}
       LUCCA_MOCK_CLIENT_SECRET: ${LUCCA_MOCK_CLIENT_SECRET:-datalift-mock-secret}
-    ports: ["127.0.0.1:8003:8003"]
+    ports: ["127.0.0.1:8004:8004"]
 
   # Odoo Community, Expenses module only (ADR-007). Shares the postgres instance.
   # First run: docker compose run --rm odoo odoo -d odoo -i hr_expense --stop-after-init
