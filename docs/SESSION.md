@@ -2,37 +2,39 @@
 
 > Fichier court (40 lignes max), réécrit à chaque `/handoff`. Ne pas y mettre d'historique.
 
-**Mis à jour :** 2026-12-16
-**Phase :** Sprint 2 (16/12 → 20/01, objectif : données chargées et profilées, rapport de qualité v1). Branche : `feat/DL-46-mock-yooz` depuis `develop`. Commanditaire : FORTIL Infogérance.
+**Mis à jour :** 2026-12-16 (Ydays 3, après l'oral)
+**Phase :** Sprint 2 (16/12 → 20/01, données chargées et profilées, rapport de qualité v1). Branche : `develop` (vers `main` par PR). Commanditaire : FORTIL Infogérance.
 
 ## Où on en est
 
-- Sprint 1 terminé : contrats v1 (DL-34, DL-35, DL-36, DL-113), données synthétiques v1 (DL-37, passé à « Terminé » dans Jira) et défauts avec vérité terrain (DL-38). ADR 005, 007, 008, 010, 011 adoptées ; 009 proposée.
-- DL-46 codé : mock Yooz (`mocks/yooz/`, port 8003, `make mocks`, service `mock-yooz`). Jeton Keycloak (grant `password`), `dataReports`, `dataReports/data/{id}` (pagination `pageOffset`/`pageSize`, `lastExecutionDatetime`). 3 factures fictives cohérentes avec IFS ; `PO-9999` = commande orpheline.
-- Choix DL-46 (option A) : Yooz ne permet pas de lire les commandes d'achat (import seulement). Les commandes sont lues dans le mock IFS ; chaque facture porte `YZ_ORDER_NUMBER_YZ_INVOICE` (reconstitué, voir `mocks/specs/yooz/SOURCE.md`).
-- Collection Yooz : même collection que l'espace Postman tiers « TRG-Yooz » ; aucune doc officielle Yooz trouvée.
-- Mocks : IFS (sans saisie des temps), Progessi (congés), Yooz (factures). 115 tests verts.
+- Oral de validation passé (16/12), bien reçu. Sprint 1 fermé dans Jira (DL-37 terminé).
+- DL-46 (Yannis) poussé sur `develop` : mock Yooz (`mocks/yooz/`, port 8003, service `mock-yooz`), jeton Keycloak, `dataReports` paginés. Option A : les commandes d'achat sont lues dans IFS (Yooz ne les expose pas), chaque facture porte `YZ_ORDER_NUMBER_YZ_INVOICE` (voir `mocks/specs/yooz/SOURCE.md`).
+- DL-49 en cours (Youcef) : données synthétiques v2. AdventureWorks (lignes de facture), Faker `fr_FR` (collaborateurs), SIRENE stock du 01/12/2026 (raisons sociales, personnes morales 5xxx). Profils `small` (CI) et `full` (10 000 collaborateurs, 5 000 fournisseurs, 50 000 temps). Voir `synthetic_data/SOURCE.md`. `DATA_POLICY.md` mis à jour.
+- Jira : DL-114 fermé (ADR-008), DL-70 renommé « Airflow ou Dagster ». Stack : PostgreSQL seul (ADR-010), pas de Fabric.
+- Mocks : IFS (sans saisie des temps), Progessi (congés), Yooz (factures).
 
 ## Prochaine étape
 
-- DL-46 : pousser la branche, ouvrir la PR vers `develop`, la faire relire (définition de terminé), puis passer le ticket à « Terminé ». Confirmer l'option A avec Youcef.
-- Sprint 2 : DL-47 (mock Lucca, Aida), DL-51 (connecteur Lucca, Aida), DL-50 (connecteur Yooz, sans assigné) au-dessus de `contracts/connector.py` et du mock Yooz.
-- DL-48 : saisie des temps IFS (`TimeCardManagerHandling`, quand Youcef aura accès à IFS).
+- DL-46 : relecture du code (définition de terminé), confirmer l'option A avec Youcef, puis « Terminé ».
+- DL-49 : charger les données v2 dans les mocks Yooz, Lucca, IFS (après DL-47, DL-48).
+- Sprint 2 : chacun choisit ses tickets dans Jira (DL-47, DL-51 Aida ; DL-50 connecteur Yooz libre).
+- Yasser : déploiement VPS (`make up`, `docker stats`), puis adopter l'ADR-009.
+- DL-48 : saisie des temps IFS (`TimeCardManagerHandling`), quand Youcef aura accès à IFS.
 
 ## Points ouverts
 
-- `.env.example` (non modifiable par Claude) : ajouter `YOOZ_MOCK_USERNAME`, `YOOZ_MOCK_PASSWORD`, `YOOZ_MOCK_APPLICATION_ID` ; retirer Hugging Face.
-- Jira : fermer DL-114 (Space Hugging Face) ; assigner les tickets High sans assigné (DL-43, DL-49, DL-50, DL-52, DL-54 à DL-60).
-- Yasser : déployer la stack sur le VPS (`.env`, `make up`, `docker stats`).
-- Slide 9 de l'oral : « Microsoft Fabric (repli DuckDB) » contredit l'ADR-010.
-- `contracts/v1/schema.json` à régénérer (Pydantic 2.14).
+- `.env.example` (non modifiable par Claude) : OpenRouter, `POSTGRES_PASSWORD`, `ODOO_DB_PASSWORD`, `YOOZ_MOCK_USERNAME`, `YOOZ_MOCK_PASSWORD`, `YOOZ_MOCK_APPLICATION_ID` ; retirer Hugging Face.
+- Jira : sortir DL-93 (terminé) du sprint 6 ; DL-91 « quota GPU » à reformuler en crédit OpenRouter.
+- Chaque poste : `make sources` (~1 Go) ; sans lui, fournisseurs Faker. Raisons sociales SIRENE avec nom de personne acceptées pour l'instant.
+- Branches distantes `feat/DL-34`, `feat/dl-34`, `feat/DL-48-mocks-ifs-progessi` : à supprimer si plus utilisées.
+- `contracts/v1/schema.json` à régénérer (Pydantic 2.14). SIREN/SIRET dans `Supplier` : ADR si besoin.
 - OpenRouter : compte, crédit, clé avec limite. FORTIL : valider Odoo et Personio.
 - Décisions en attente : orchestration (DL-70), interface (DL-62), fine-tuning (M2).
-- Poste WSL de Yannis : `uv sync` derrière le proxy avec `SSL_CERT_FILE=/mnt/c/Users/T0334283/.claude/thales-ca.pem` ; `documentation/` ignoré en local seulement (non commité).
+- Poste WSL de Yannis : `uv sync` derrière le proxy avec `SSL_CERT_FILE` ; `documentation/` ignoré en local.
 
-## Fichiers touchés pendant cette session
+## Fichiers touchés récemment
 
-- `mocks/yooz/` (`app.py`, `seed.json`, `README.md`), `tests/unit/mocks/test_yooz_mock.py`
-- `mocks/specs/yooz/SOURCE.md`, `Makefile` (cible `mocks`, `up`), `infra/docker-compose.yml` (`mock-yooz`)
+- `synthetic_data/` (`sources.py`, `generator.py`, `SOURCE.md`, `sources/aw_order_lines.csv`), `tests/unit/synthetic_data/`, `docs/DATA_POLICY.md`
+- `mocks/yooz/`, `tests/unit/mocks/test_yooz_mock.py`, `mocks/specs/yooz/SOURCE.md`, `Makefile`, `infra/docker-compose.yml`
 
 Tests : `make test` (ou `uv run pytest -q`) ; mock Yooz : `uv run pytest -q tests/unit/mocks/test_yooz_mock.py`

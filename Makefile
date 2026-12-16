@@ -1,4 +1,4 @@
-.PHONY: setup test lint format mocks synth synth-defects up down odoo
+.PHONY: setup test lint format mocks sources synth synth-defects up down odoo
 
 setup: ## Installe les dépendances (prérequis : uv)
 	@command -v uv >/dev/null || { echo "uv manquant : curl -LsSf https://astral.sh/uv/install.sh | sh"; exit 1; }
@@ -21,8 +21,11 @@ mocks: ## IFS sur :8001, Progessi sur :8002, Yooz sur :8003 (Ctrl+C pour tout ar
 	uv run uvicorn mocks.yooz.app:app --port 8003 & \
 	wait
 
-synth: ## Données synthétiques v1 (silver) dans synthetic_data/output/v1 (SEED=42 par défaut)
-	uv run python -m synthetic_data.generator --seed $(or $(SEED),42)
+sources: ## Télécharge AdventureWorks et le stock SIRENE (~1 Go), construit les extraits
+	uv run python -m synthetic_data.sources
+
+synth: ## Données synthétiques v2 dans synthetic_data/output/v2/<PROFILE> (PROFILE=small|full, SEED=42)
+	uv run python -m synthetic_data.generator --seed $(or $(SEED),42) --profile $(or $(PROFILE),small)
 
 synth-defects: ## Données v1 avec défauts + ground_truth.json dans synthetic_data/output/v1_defects
 	uv run python -m synthetic_data.build_defects --seed $(or $(SEED),42)

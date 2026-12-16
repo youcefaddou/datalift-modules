@@ -46,3 +46,5 @@ mocks/specs/progessi/progessi.json
 
 # Réglages Claude Code personnels
 .claude/settings.local.json
+synthetic_data/sources/raw/
+synthetic_data/sources/sirene_suppliers.csv

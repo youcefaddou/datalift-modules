@@ -1,4 +1,4 @@
-"""Tests for the synthetic dataset v1 generator (DL-37)."""
+"""Tests for the synthetic dataset generator (DL-37, v2 sources DL-49)."""
 
 import json
 from collections import Counter
@@ -11,11 +11,14 @@ from contracts.v1 import Employee, Project, PurchaseOrder, Supplier, SupplierInv
 from synthetic_data.generator import (
     EMAIL_DOMAIN,
     EXTRACTED_AT,
+    FICTION_PHONE_PREFIX,
+    PROFILES,
     Volumes,
     generate,
     to_json,
     write,
 )
+from synthetic_data.sources import load_aw_orders
 
 MODELS = {
     "suppliers": Supplier,
@@ -29,7 +32,8 @@ MODELS = {
 
 @pytest.fixture(scope="module")
 def dataset():
-    return generate()
+    # [] = Faker suppliers: the test does not depend on a local SIRENE extract.
+    return generate(supplier_names=[])
 
 
 def _dump(data):
@@ -37,11 +41,11 @@ def _dump(data):
 
 
 def test_same_seed_gives_identical_output(dataset):
-    assert _dump(generate()) == _dump(dataset)
+    assert _dump(generate(supplier_names=[])) == _dump(dataset)
 
 
 def test_other_seed_gives_different_output(dataset):
-    assert _dump(generate(seed=7)) != _dump(dataset)
+    assert _dump(generate(seed=7, supplier_names=[])) != _dump(dataset)
 
 
 def test_default_volumes(dataset):
@@ -96,9 +100,15 @@ def test_each_invoice_matches_its_own_order_and_supplier(dataset):
         assert invoice.invoice_date > order.order_date
 
 
+def test_invoice_lines_come_from_adventureworks_orders(dataset):
+    aw = {tuple(lines) for lines in load_aw_orders()}
+    for invoice in dataset["supplier_invoices"]:
+        assert tuple(line.net_curr_amount for line in invoice.lines) in aw
+
+
 def test_invoice_amounts_are_consistent(dataset):
     for invoice in dataset["supplier_invoices"]:
-        assert 1 <= len(invoice.lines) <= 3
+        assert len(invoice.lines) >= 1
         assert all(
             line.supplier_invoice_datalift_id == invoice.datalift_id for line in invoice.lines
         )
@@ -147,11 +157,25 @@ def test_extracted_at_is_fixed_utc(dataset):
             assert isinstance(o.extracted_at, datetime) and o.extracted_at.tzinfo is not None
 
 
-def test_people_data_is_obviously_fictitious(dataset):
+def test_contact_data_cannot_reach_anyone(dataset):
     for employee in dataset["employees"]:
         assert employee.email.endswith(f"@{EMAIL_DOMAIN}")
-    for supplier in dataset["suppliers"]:
-        assert "Fictif" in supplier.name
+        assert employee.email.isascii()
+        assert employee.phone_number.startswith(FICTION_PHONE_PREFIX)
+    assert len({e.phone_number for e in dataset["employees"]}) == len(dataset["employees"])
+
+
+def test_supplier_names_come_from_the_given_list_first():
+    names = ["ALPHA SAS", "BETA SARL", "GAMMA SA"]
+    suppliers = generate(volumes=Volumes(suppliers=5), supplier_names=names)["suppliers"]
+    assert {s.name for s in suppliers[:3]} == set(names)
+    assert all(s.name for s in suppliers[3:])  # completed with Faker
+
+
+def test_full_profile_fits_the_phone_range():
+    assert PROFILES["full"].employees <= 10_000
+    with pytest.raises(ValueError):
+        generate(volumes=Volumes(employees=10_001), supplier_names=[])
 
 
 def test_write_creates_one_file_per_object(dataset, tmp_path):
