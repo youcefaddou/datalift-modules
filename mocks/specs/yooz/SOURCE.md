@@ -3,7 +3,7 @@
 - Éditeur : Yooz
 - Format : collection Postman v2.1 (`yooz_public_api.postman_collection.json`, « Yooz Rising Public API », 222 requêtes, préfixe `yooz/v2/api`)
 - Authentification : OAuth2 (Keycloak, realm `yooz`, grant password)
-- Lien : espace Postman public tiers « TRG-Yooz » (https://www.postman.com/trgwareenan/trg-yooz/collection/beveb3f/yooz-rising-public-api-of-your-application-certifadmintrgwareenanboonchan), même collection que celle du dépôt (fournie par Youcef Addou). Ce n'est pas la documentation officielle de Yooz : aucun portail développeur officiel trouvé (vérifié le 2026-12-16).
+- Lien : collection officielle « Yooz Rising Public API », fournie par Youcef Addou. Également publiée dans l'espace Postman public « TRG-Yooz » (https://www.postman.com/trgwareenan/trg-yooz/collection/beveb3f/yooz-rising-public-api-of-your-application-certifadmintrgwareenanboonchan).
 - Date de récupération : [à compléter, ajoutée au dépôt le 2026-10-14]
 - Conditions d'utilisation vérifiées : [à vérifier]
 - Jetons et identifiants retirés de la collection : oui (vérifié les 2026-10-14 et 2026-10-15 : uniquement des valeurs fictives `<token>`, `<string>`, aucun JWT ni email en clair)
@@ -29,4 +29,6 @@ Reconstitué (absent de la collection) :
 - Le rapport « factures validées » : le filtre sur la validation est supposé configuré côté Yooz.
 - Champs `YZ_INVOICE_NUMBER_YZ_INVOICE`, `YZ_INVOICE_DATE_YZ_INVOICE`, `YZ_DUE_DATE_YZ_INVOICE`, `YZ_ORDER_NUMBER_YZ_INVOICE` (nommés sur le modèle `YZ_<CHAMP>_YZ_<BLOC>`).
 - Contenu de `YZ_INVOICE_LINE` (`lineNumber`, `description`, `amount`, `taxCode`, `taxAmount`) : la collection ne détaille pas cette structure.
-- `lastExecutionDatetime` filtre sur `creationDate` ; 404 quand `pageOffset` dépasse la dernière page.
+- `lastExecutionDatetime` filtre sur `creationDate` (sans fuseau horaire : lu en UTC ; date invalide : 400 `INVALID_DATETIME`) ; 404 quand `pageOffset` dépasse la dernière page.
+- Codes d'erreur (`DATA_REPORT_NOT_FOUND`, `INVALID_PAGINATION`, `PAGE_NOT_FOUND`, `NEGATIVE_PAGE_OFFSET`, `UNAUTHORIZED`, `USER_CONTEXT`, `INVALID_DATETIME`) : la collection ne donne que `"code": "<string>"`.
+- Erreurs du jeton au format Keycloak standard `{error, error_description}` : absentes de la collection.

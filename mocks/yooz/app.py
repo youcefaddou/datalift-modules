@@ -8,12 +8,12 @@ import json
 import os
 import secrets
 import time
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import parse_qs
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
@@ -37,6 +37,19 @@ class YoozError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class KeycloakError(Exception):
+    """OAuth2 error body of Keycloak: {error, error_description}, at the top level."""
+
+    def __init__(self, status: int, error: str, description: str) -> None:
+        self.status, self.error, self.description = status, error, description
+
+
+def parse_utc(value: str) -> datetime:
+    """ISO 8601 date-time; without an offset it is read as UTC."""
+    parsed = datetime.fromisoformat(value)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
 def create_app() -> FastAPI:
     store = copy.deepcopy(SEED)
     tokens: dict[str, float] = {}
@@ -45,6 +58,11 @@ def create_app() -> FastAPI:
     @app.exception_handler(YoozError)
     def yooz_error(_: Request, exc: YoozError) -> JSONResponse:
         body = {"code": exc.code, "message": exc.message, "technicalDetails": {}}
+        return JSONResponse(status_code=exc.status, content=body)
+
+    @app.exception_handler(KeycloakError)
+    def keycloak_error(_: Request, exc: KeycloakError) -> JSONResponse:
+        body = {"error": exc.error, "error_description": exc.description}
         return JSONResponse(status_code=exc.status, content=body)
 
     def context(authorization: str | None, application_id: str | None) -> None:
@@ -59,11 +77,11 @@ def create_app() -> FastAPI:
     async def issue_token(request: Request) -> dict[str, Any]:
         form = {k: v[0] for k, v in parse_qs((await request.body()).decode()).items()}
         if form.get("grant_type") != "password":
-            raise HTTPException(400, {"error": "unsupported_grant_type"})
+            raise KeycloakError(400, "unsupported_grant_type", "Unsupported grant type")
         if form.get("client_id") != CLIENT_ID:
-            raise HTTPException(401, {"error": "invalid_client"})
+            raise KeycloakError(401, "invalid_client", "Invalid client credentials")
         if (form.get("username"), form.get("password")) != (USERNAME, PASSWORD):
-            raise HTTPException(401, {"error": "invalid_grant"})
+            raise KeycloakError(401, "invalid_grant", "Invalid user credentials")
         access_token = secrets.token_urlsafe(32)
         tokens[access_token] = time.time() + TOKEN_TTL_SECONDS
         return {
@@ -105,8 +123,13 @@ def create_app() -> FastAPI:
             raise YoozError(404, "INVALID_PAGINATION", "You must specify a valid pagination")
         rows = store["data"][data_report_id]
         if lastExecutionDatetime:
-            since = datetime.fromisoformat(lastExecutionDatetime)
-            rows = [r for r in rows if datetime.fromisoformat(r["creationDate"]) > since]
+            try:
+                since = parse_utc(lastExecutionDatetime)
+            except ValueError:
+                raise YoozError(
+                    400, "INVALID_DATETIME", "lastExecutionDatetime is not ISO 8601"
+                ) from None
+            rows = [r for r in rows if parse_utc(r["creationDate"]) > since]
         page = rows[pageOffset * pageSize : (pageOffset + 1) * pageSize]
         if not page and pageOffset > 0:
             raise YoozError(404, "PAGE_NOT_FOUND", "You must specify an existing pagination")

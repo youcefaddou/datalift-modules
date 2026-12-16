@@ -15,7 +15,7 @@
 
 ## Prochaine étape
 
-- DL-46 : relecture du code (définition de terminé), confirmer l'option A avec Youcef, puis « Terminé ».
+- DL-50 (connecteur Yooz) : DL-46 relu et terminé, option A validée ; `lastExecutionDatetime` sans fuseau = UTC.
 - DL-49 : charger les données v2 dans les mocks Yooz, Lucca, IFS (après DL-47, DL-48).
 - Sprint 2 : chacun choisit ses tickets dans Jira (DL-47, DL-51 Aida ; DL-50 connecteur Yooz libre).
 - Yasser : déploiement VPS (`make up`, `docker stats`), puis adopter l'ADR-009.

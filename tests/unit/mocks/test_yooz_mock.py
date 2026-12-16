@@ -67,7 +67,9 @@ def test_token_requires_password_grant_and_valid_user() -> None:
     c = TestClient(create_app())
     good = {"grant_type": "password", "client_id": CLIENT_ID, "username": USERNAME}
     assert c.post(TOKEN_PATH, data={**good, "password": PASSWORD}).status_code == 200
-    assert c.post(TOKEN_PATH, data={**good, "password": "wrong"}).status_code == 401
+    bad = c.post(TOKEN_PATH, data={**good, "password": "wrong"})
+    assert bad.status_code == 401
+    assert bad.json() == {"error": "invalid_grant", "error_description": "Invalid user credentials"}
     assert c.post(TOKEN_PATH, data={**good, "grant_type": "client_credentials"}).status_code == 400
 
 
@@ -103,6 +105,15 @@ def test_report_data_pagination_follows_spec() -> None:
 def test_last_execution_datetime_returns_newer_documents_only() -> None:
     rows = client().get(DATA, params={"lastExecutionDatetime": "2026-10-05T00:00:00.000Z"})
     assert [r["yoozNumber"] for r in rows.json()] == [50002, 50003]
+
+
+def test_last_execution_datetime_without_offset_is_utc_and_garbage_is_400() -> None:
+    c = client()
+    rows = c.get(DATA, params={"lastExecutionDatetime": "2026-10-05T00:00:00"})
+    assert [r["yoozNumber"] for r in rows.json()] == [50002, 50003]
+    bad = c.get(DATA, params={"lastExecutionDatetime": "pas-une-date"})
+    assert bad.status_code == 400
+    assert bad.json()["code"] == "INVALID_DATETIME"
 
 
 # Contract with the Postman collection
