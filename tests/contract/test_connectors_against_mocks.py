@@ -1,5 +1,6 @@
 """DL-60: each connector against its simulated API; a missing or mistyped field breaks the test."""
 
+import secrets
 from collections.abc import Callable
 from typing import Any
 
@@ -18,9 +19,13 @@ from contracts.connector_contract import assert_read_contract
 from mocks.odoo import app as odoo_mock
 from mocks.yooz import app as yooz_mock
 
+# Mock secrets come from the environment (DL-44): generate throwaway ones for the tests.
+ODOO_KEY = secrets.token_urlsafe(32)
+YOOZ_PASSWORD = secrets.token_urlsafe(32)
+
 
 def odoo(client: httpx.Client) -> Connector:
-    return OdooConnector("http://testserver", odoo_mock.API_KEY, client=client)
+    return OdooConnector("http://testserver", ODOO_KEY, client=client)
 
 
 def yooz(client: httpx.Client) -> Connector:
@@ -28,16 +33,17 @@ def yooz(client: httpx.Client) -> Connector:
         "http://testserver",
         client=client,
         username=yooz_mock.USERNAME,
-        password=yooz_mock.PASSWORD,
+        password=YOOZ_PASSWORD,
         application_id=yooz_mock.APPLICATION_ID,
     )
 
 
 # (connector factory, mock app factory, object type, id field, required field to drop)
 CASES = {
-    "odoo": (odoo, lambda: odoo_mock.create_app(odoo_mock.build_store()), ODOO_BILLS, "id",
-             "amount_total"),
-    "yooz": (yooz, yooz_mock.create_app, YOOZ_INVOICES, "yoozNumber", "creationDate"),
+    "odoo": (odoo, lambda: odoo_mock.create_app(odoo_mock.build_store(), api_key=ODOO_KEY),
+             ODOO_BILLS, "id", "amount_total"),
+    "yooz": (yooz, lambda: yooz_mock.create_app(password=YOOZ_PASSWORD), YOOZ_INVOICES,
+             "yoozNumber", "creationDate"),
 }  # fmt: skip
 
 
