@@ -15,7 +15,7 @@
 
 ## Prochaine étape
 
-- DL-50 fait : `connectors/yooz/` (jeton, pagination, incrémental, erreurs). ADR-012 : harnais `assert_read_contract` pour les connecteurs sources (Lucca, Progessi). Suite : DL-52 (bronze).
+- DL-50 fait : `connectors/yooz/` (jeton, pagination, incrémental, erreurs). ADR-012 : harnais `assert_read_contract` pour les connecteurs sources (Lucca, Progessi). DL-52 fait : `pipelines/bronze.py` (tables `bronze_*`, runs, `replay`), PostgreSQL dans la CI.
 - DL-49 : charger les données v2 dans les mocks Yooz, Lucca, IFS (après DL-47, DL-48).
 - Sprint 2 : chacun choisit ses tickets (Youcef : DL-43, 48, 49, 50, 52, 55, 57 ; Aida : DL-47, 51). Libres : DL-54, 56, 58, 59, 60, 118.
 - Yasser : déploiement VPS (`make up`, `docker stats`), puis adopter l'ADR-009.
@@ -37,4 +37,4 @@
 - `synthetic_data/` (`sources.py`, `generator.py`, `SOURCE.md`, `sources/aw_order_lines.csv`), `tests/unit/synthetic_data/`, `docs/DATA_POLICY.md`
 - `mocks/yooz/`, `tests/unit/mocks/test_yooz_mock.py`, `mocks/specs/yooz/SOURCE.md`, `Makefile`, `infra/docker-compose.yml`
 
-Tests : `make test` (ou `uv run pytest -q`) ; mock Yooz : `uv run pytest -q tests/unit/mocks/test_yooz_mock.py`
+Tests : `make test` (ou `uv run pytest -q`) ; bronze : `DATALIFT_TEST_DATABASE_URL` (voir `pipelines/README.md`)
