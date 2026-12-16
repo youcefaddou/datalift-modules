@@ -15,7 +15,7 @@
 
 ## Prochaine étape
 
-- DL-50 (connecteur Yooz) : DL-46 relu et terminé, option A validée ; `lastExecutionDatetime` sans fuseau = UTC.
+- DL-50 fait : `connectors/yooz/` (jeton, pagination, incrémental, erreurs). Suite : DL-52 (bronze PostgreSQL).
 - DL-49 : charger les données v2 dans les mocks Yooz, Lucca, IFS (après DL-47, DL-48).
 - Sprint 2 : chacun choisit ses tickets (Youcef : DL-43, 48, 49, 50, 52, 55, 57 ; Aida : DL-47, 51). Libres : DL-54, 56, 58, 59, 60, 118.
 - Yasser : déploiement VPS (`make up`, `docker stats`), puis adopter l'ADR-009.
@@ -23,7 +23,7 @@
 
 ## Points ouverts
 
-- `.env.example` (non modifiable par Claude) : OpenRouter, `POSTGRES_PASSWORD`, `ODOO_DB_PASSWORD`, `YOOZ_MOCK_USERNAME`, `YOOZ_MOCK_PASSWORD`, `YOOZ_MOCK_APPLICATION_ID` ; retirer Hugging Face.
+- `.env.example` (non modifiable par Claude) : OpenRouter, `POSTGRES_PASSWORD`, `ODOO_DB_PASSWORD`, `YOOZ_MOCK_*`, `YOOZ_BASE_URL`, `YOOZ_USERNAME`, `YOOZ_PASSWORD`, `YOOZ_APPLICATION_ID` ; retirer Hugging Face.
 - Jira : sortir DL-93 (terminé) du sprint 6 ; DL-91 « quota GPU » à reformuler en crédit OpenRouter.
 - Chaque poste : `make sources` (~1 Go) ; sans lui, fournisseurs Faker. Raisons sociales SIRENE avec nom de personne acceptées pour l'instant.
 - Branches distantes `feat/DL-34`, `feat/dl-34`, `feat/DL-48-mocks-ifs-progessi` : à supprimer si plus utilisées.
