@@ -22,9 +22,8 @@ DEFAULT_PAGE_SIZE = 100
 REALM = "datalift"
 TOKEN_PATH = f"/auth/realms/{REALM}/protocol/openid-connect/token"
 TOKEN_TTL_SECONDS = 3600
-# Mock-only credentials, overridable from the environment; never real IFS secrets.
+# Mock-only client id. The secret is injected through the environment.
 CLIENT_ID = os.environ.get("IFS_MOCK_CLIENT_ID", "datalift-mock")
-CLIENT_SECRET = os.environ.get("IFS_MOCK_CLIENT_SECRET", "datalift-mock-secret")
 
 PARTY_TYPES = [
     "Company", "Customer", "Supplier", "Person", "Manufacturer",
@@ -268,7 +267,10 @@ def create_app() -> FastAPI:
         form = {k: v[0] for k, v in parse_qs((await request.body()).decode()).items()}
         if form.get("grant_type") != "client_credentials":
             raise HTTPException(400, {"error": "unsupported_grant_type"})
-        if (form.get("client_id"), form.get("client_secret")) != (CLIENT_ID, CLIENT_SECRET):
+        client_secret = os.environ.get("IFS_MOCK_CLIENT_SECRET")
+        if not client_secret:
+            raise HTTPException(503, "Required secret IFS_MOCK_CLIENT_SECRET is not configured")
+        if (form.get("client_id"), form.get("client_secret")) != (CLIENT_ID, client_secret):
             raise HTTPException(401, {"error": "invalid_client"})
         access_token = secrets.token_urlsafe(32)
         tokens[access_token] = time.time() + TOKEN_TTL_SECONDS

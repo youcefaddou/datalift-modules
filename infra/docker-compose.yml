@@ -40,7 +40,7 @@ services:
     command: uvicorn mocks.ifs.app:app --host 0.0.0.0 --port 8001
     environment:
       IFS_MOCK_CLIENT_ID: ${IFS_MOCK_CLIENT_ID:-datalift-mock}
-      IFS_MOCK_CLIENT_SECRET: ${IFS_MOCK_CLIENT_SECRET:-datalift-mock-secret}
+      IFS_MOCK_CLIENT_SECRET: ${IFS_MOCK_CLIENT_SECRET:?set IFS_MOCK_CLIENT_SECRET in .env}
     ports: ["127.0.0.1:8001:8001"]
 
   mock-progessi:

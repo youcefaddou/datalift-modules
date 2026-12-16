@@ -16,6 +16,7 @@
 
 ## Prochaine étape
 
+- EF-81 : chargement des clés via l'environnement ou un coffre, scan Gitleaks en CI ; revue PR et CI à obtenir.
 - Yasser : cloner le dépôt sur le VPS (dossier de déploiement), créer le `.env`, lancer `make up`, mesurer avec `docker stats`.
 - Sprint 2 : DL-46 (mock Yooz, Yannis), DL-47 (mock Lucca, Aida), DL-51 (connecteur Lucca, Aida), connecteurs au-dessus de `contracts/connector.py`.
 - DL-48 : saisie des temps IFS (`TimeCardManagerHandling` via *Debug > Page Info*, quand Youcef aura accès à IFS).
@@ -24,7 +25,7 @@
 
 - Jira : passer DL-37 à « Terminé » ; fermer DL-114 (Space Hugging Face) ; assigner les tickets selon l'oral.
 - Slide 9 de l'oral : la stack affiche encore « Microsoft Fabric (repli DuckDB) » (contredit l'ADR-010).
-- `.env.example` (non modifiable par Claude) : variables OpenRouter, `POSTGRES_PASSWORD`, `ODOO_DB_PASSWORD` ; retirer Hugging Face.
+- `.env.example` documente les clés OpenRouter, Yooz, Lucca, Progessi et IFS mock ; utiliser des valeurs locales et ne jamais y placer de secret actif.
 - Équipe : chacun resynchronise `develop` et `main` après la réécriture de l'historique ; Yannis configure `git config user.name/email` (commit signé « Ubuntu »).
 - Branches distantes `feat/DL-34`, `feat/dl-34`, `feat/DL-48-mocks-ifs-progessi` : à supprimer si plus utilisées.
 - `contracts/v1/schema.json` à régénérer (Pydantic 2.14).

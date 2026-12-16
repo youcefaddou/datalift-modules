@@ -1,6 +1,17 @@
+import secrets
+
+import pytest
 from fastapi.testclient import TestClient
 
-from mocks.ifs.app import CLIENT_ID, CLIENT_SECRET, ENTITY_SETS, TOKEN_PATH, create_app
+from mocks.ifs.app import CLIENT_ID, ENTITY_SETS, TOKEN_PATH, create_app
+
+CLIENT_SECRET = secrets.token_urlsafe(32)
+
+
+@pytest.fixture(autouse=True)
+def mock_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("IFS_MOCK_CLIENT_SECRET", CLIENT_SECRET)
+
 
 ROOT = "/main/ifsapplications/projection/v1"
 PROJECTS = f"{ROOT}/ProjectManagementHandling.svc/ProjectSet"
