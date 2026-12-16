@@ -15,10 +15,11 @@ format:
 	uv run ruff format .
 	uv run ruff check --fix .
 
-mocks: ## IFS sur :8001, Progessi sur :8002, Yooz sur :8003 (Ctrl+C pour tout arrêter)
+mocks: ## IFS sur :8001, Progessi sur :8002, Yooz sur :8003, Lucca sur :8004 (Ctrl+C pour tout arrêter)
 	uv run uvicorn mocks.ifs.app:app --port 8001 & \
 	uv run uvicorn mocks.progessi.app:app --port 8002 & \
 	uv run uvicorn mocks.yooz.app:app --port 8003 & \
+	uv run uvicorn mocks.lucca.app:app --port 8004 & \
 	wait
 
 sources: ## Télécharge AdventureWorks et le stock SIRENE (~1 Go), construit les extraits
@@ -36,7 +37,7 @@ quality-report: synth-defects ## Rapport de qualité v1 (HTML, CSV, JSON) dans r
 COMPOSE := docker compose -f infra/docker-compose.yml --env-file .env
 
 up: ## PostgreSQL + mocks dans Docker (variables lues dans .env)
-	$(COMPOSE) up -d --build postgres mock-ifs mock-progessi mock-yooz
+	$(COMPOSE) up -d --build postgres mock-ifs mock-progessi mock-yooz mock-lucca
 
 odoo: ## Odoo Notes de frais : installe le module au premier lancement, puis démarre
 	$(COMPOSE) run --rm odoo odoo -d odoo -i hr_expense --stop-after-init
