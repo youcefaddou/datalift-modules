@@ -7,10 +7,12 @@ Fictitious data in seed.json, reset at each start.
 import base64
 import json
 import os
+import re
 import secrets
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import parse_qs, urlencode
@@ -188,6 +190,38 @@ def _current_department(row: Row, value: str) -> bool:
     return position is not None and position["departmentId"] in _csv(value)
 
 
+DATETIME_OFFSET = re.compile(
+    r"^(?P<base>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(?P<frac>\d{1,7}))?"
+    r"(?P<offset>Z|[+-]\d{2}:\d{2})$"
+)
+
+
+def _datetime(text: str) -> datetime:
+    """Parse a date-time-offset as the spec writes it (seconds and offset required)."""
+    match = DATETIME_OFFSET.match(text)
+    if match is None:
+        raise ValueError(text)
+    frac = (match["frac"] or "")[:6]  # Python keeps microseconds, the API 100 ns
+    offset = "+00:00" if match["offset"] == "Z" else match["offset"]
+    return datetime.fromisoformat(f"{match['base']}{'.' + frac if frac else ''}{offset}")
+
+
+def _updated_between(row: Row, value: str) -> bool:
+    """`start--end` range on lastUpdatedAt, end excluded; `..` leaves a bound open."""
+    start, sep, end = value.partition("--")
+    try:
+        if not sep or start == end == "..":
+            raise ValueError(value)
+        low = None if start == ".." else _datetime(start)
+        high = None if end == ".." else _datetime(end)
+    except ValueError as exc:
+        raise ProblemError(
+            400, "lastUpdatedAt must be a range start--end, each bound a date-time-offset or .."
+        ) from exc
+    updated = _datetime(row["lastUpdatedAt"])
+    return (low is None or updated >= low) and (high is None or updated < high)
+
+
 def _search(row: Row, value: str) -> bool:
     return value.casefold() in row["name"].casefold()
 
@@ -220,6 +254,7 @@ COLLECTIONS = {
             "email": _in("email"),
             "status": _status,
             "applicableJobPosition.department.id": _current_department,
+            "lastUpdatedAt": _updated_between,
         },
         sorts={"id": "id", "familyName": "familyName", "createdAt": "createdAt"},
     ),
