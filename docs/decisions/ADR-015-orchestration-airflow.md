@@ -31,7 +31,7 @@ Option 1 : **Apache Airflow 3**, décidée par le chef de projet.
 
 ## Conséquences
 
-- **Mémoire** : Airflow ne tient pas dans le budget actuel du VPS 2 Go (ADR-009). À trancher au sprint 5 : agrandir le VPS (*Rescale* vers 4 Go, prévu par l'ADR-009), ou ne lancer sur le VPS que les services de la démo (Airflow, PostgreSQL, Odoo) sans les API simulées.
+- **Mémoire** : on reste sur le VPS 2 Go (décision du 16/12/2026). Un flux à la fois, au plus 2 API simulées (`make up-fluxN`, ADR-009), Airflow réglé au minimum. Agrandissement à 4 Go seulement pour les journées de démo si `docker stats` l'impose.
 - En local : service `airflow` dans `infra/docker-compose.yml`, démarré à la demande (`make airflow`), avec une limite de mémoire.
 - Tâches : DL-79 (déploiement, à la demande et planifié), DL-80 (journal de chaque exécution), DL-81 (alertes), DL-96 (ordre collaborateurs puis temps).
 - Les tests restent en pytest sur le code de `pipelines/` ; un test vérifie que chaque DAG se charge sans erreur.

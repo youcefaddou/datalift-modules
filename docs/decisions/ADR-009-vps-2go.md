@@ -43,6 +43,8 @@ Autres règles :
 - **Données persistantes** dans des volumes Docker nommés (`pgdata`, `odoodata`) : elles survivent aux redéploiements et se sauvegardent avec `pg_dump`.
 - **Aucune installation manuelle** sur le serveur en dehors de Docker. Le déploiement se fait par `git pull` puis `docker compose up -d`.
 
+**Un flux à la fois** (ajout du 16/12/2026) : sur le VPS, on ne lance que les services du flux en cours, jamais plus de 2 API simulées (`make up-flux1`, `up-flux2`, `up-flux3`). Budget visé avec Airflow (ADR-015) : PostgreSQL ~150 Mo, Odoo ~350 Mo, 2 mocks ~200 Mo, Airflow réglé au minimum (exécuteur local, 1 worker, sans exemples ni triggerer) ~500 Mo, système ~250 Mo, soit ~1,4 Go, avec le swap de 2 Go en secours. À confirmer par `docker stats`. Si la mesure dépasse, agrandir à 4 Go seulement pour les journées de démo (facturation à l'heure, *Rescale* réversible).
+
 **Montée en puissance**, dans cet ordre :
 
 1. Mesurer avec `docker stats`. Si un service atteint sa limite, ajuster les limites entre les services.

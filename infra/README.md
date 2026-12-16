@@ -8,7 +8,10 @@ Depuis la racine du dépôt, avec un `.env` copié depuis [.env.example](../.env
 
 ```bash
 cp .env.example .env
-make up      # PostgreSQL + mocks IFS et Progessi
+make up        # poste local : PostgreSQL + tous les mocks
+make up-flux1  # VPS : PostgreSQL + Odoo + mock IFS (flux 1)
+make up-flux2  # VPS : PostgreSQL + mocks Lucca et IFS (flux 2)
+make up-flux3  # VPS : PostgreSQL + mocks Progessi et IFS (flux 3)
 make odoo    # Odoo Notes de frais (installe ou met à jour le module, puis démarre)
 make down    # arrête sans supprimer les données
 ```

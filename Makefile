@@ -1,4 +1,4 @@
-.PHONY: setup test lint format mocks sources synth synth-defects quality-report up down odoo load-odoo
+.PHONY: setup test lint format mocks sources synth synth-defects quality-report up up-flux1 up-flux2 up-flux3 down odoo load-odoo
 
 setup: ## Installe les dépendances (prérequis : uv)
 	@command -v uv >/dev/null || { echo "uv manquant : curl -LsSf https://astral.sh/uv/install.sh | sh"; exit 1; }
@@ -37,8 +37,18 @@ quality-report: synth-defects ## Rapport de qualité v1 (HTML, CSV, JSON) dans r
 
 COMPOSE := docker compose -f infra/docker-compose.yml --env-file .env
 
-up: ## PostgreSQL + mocks dans Docker (variables lues dans .env)
+up: ## Poste local : PostgreSQL + tous les mocks (pas sur le VPS 2 Go : utiliser up-fluxN)
 	$(COMPOSE) up -d --build postgres mock-ifs mock-progessi mock-yooz mock-lucca mock-odoo
+
+# VPS 2 Go (ADR-009) : un flux à la fois, jamais plus de 2 mocks. Arrêter le précédent avec make down.
+up-flux1: ## Flux 1 : PostgreSQL + Odoo (après make odoo) + mock IFS
+	$(COMPOSE) up -d --build postgres odoo mock-ifs
+
+up-flux2: ## Flux 2 : PostgreSQL + mocks Lucca et IFS
+	$(COMPOSE) up -d --build postgres mock-lucca mock-ifs
+
+up-flux3: ## Flux 3 : PostgreSQL + mocks Progessi et IFS
+	$(COMPOSE) up -d --build postgres mock-progessi mock-ifs
 
 odoo: ## Odoo : installe Facturation et Notes de frais au premier lancement, puis démarre
 	$(COMPOSE) run --rm odoo odoo -d odoo -i account,hr_expense --without-demo=all --stop-after-init
