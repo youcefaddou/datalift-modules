@@ -30,14 +30,12 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8004/lucca-api/employee
 
 | Route | Filtres | Tri (`-` = décroissant) | `limit` max |
 | --- | --- | --- | --- |
-| `GET /lucca-api/employees` | `id`, `email` (`null` = sans email), `status`, `applicableJobPosition.department.id`, `lastUpdatedAt` | `id`, `familyName`, `createdAt` (plusieurs, séparés par des virgules) | 1000 |
+| `GET /lucca-api/employees` | `id`, `email` (`null` = sans email), `status`, `applicableJobPosition.department.id` | `id`, `familyName`, `createdAt` (plusieurs, séparés par des virgules) | 1000 |
 | `GET /lucca-api/employments` | `id`, `employee.id`, `legalEntity.id`, `status` | `id`, `start.date`, `end.date` | 1000 |
 | `GET /lucca-api/departments` | `search` (nom), `isArchived` | une seule valeur : `id`, `name` | 100 |
 | `GET /lucca-api/job-positions` | `id`, `employment.id`, `department.id`, `manager.id` (`null` = sans manager), `status` | `id`, `startsOn`, `endsOn` | 1000 |
 
 Chaque liste a aussi sa lecture par identifiant : `/lucca-api/{ressource}/{id}`. Les filtres à plusieurs valeurs prennent une liste séparée par des virgules (`status=active,upcoming`). Un paramètre inconnu est ignoré.
-
-`lastUpdatedAt` : intervalle `début--fin`, fin exclue, chaque borne au format `2026-10-01T00:00:00Z` (secondes et fuseau obligatoires) ou `..` pour une borne ouverte. Exemple : `lastUpdatedAt=2026-10-01T00:00:00Z--..` pour les collaborateurs modifiés depuis le 1er octobre.
 
 Lien collaborateur vers service : le collaborateur pointe vers son poste actuel (`applicableJobPosition`), qui porte le service (`department`). Pour les postes d'un collaborateur, filtrer par contrat : `job-positions?employment.id=…`.
 
@@ -51,7 +49,7 @@ Lien collaborateur vers service : le collaborateur pointe vers son poste actuel 
 
 ## Hors périmètre
 
-- Écriture (`POST`, `PATCH`) et filtres de dates autres que `lastUpdatedAt` sur `employees` (`start.date.between`, `startsOn`…).
+- Écriture (`POST`, `PATCH`) et filtres de dates (`start.date.between`, `startsOn`, `lastUpdatedAt`…).
 - Filtre `employment.employee.id` : absent de la liste des filtres de la spec, donc non servi. Le lien `links.jobPositions` d'un collaborateur, repris de l'exemple de la spec, l'utilise : le suivre renvoie tous les postes.
 - `legal-entities`, `employment-templates`, `business-establishments` : simples références dans les contrats et les postes.
 - `embedded` vaut toujours `null`.
