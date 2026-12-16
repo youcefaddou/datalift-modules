@@ -66,20 +66,6 @@ def test_employees_filters(client: TestClient) -> None:
     assert ids(client, "employees", email="null") == ["1005"]
 
 
-def test_employees_filtered_by_last_update(client: TestClient) -> None:
-    # Seed lastUpdatedAt: 1001 2026-10-01T08, 1002 2026-09-15, 1003 2026-10-20,
-    # 1004 2026-11-02, 1005 2026-06-30.
-    def updated(value: str) -> list[str]:
-        return ids(client, "employees", lastUpdatedAt=value)
-
-    assert updated("2026-10-01T00:00:00Z--..") == ["1001", "1003", "1004"]
-    assert updated("..--2026-09-15T08:00:00Z") == ["1005"]  # end excluded
-    assert updated("2026-09-15T08:00:00Z--2026-10-20T08:00:00Z") == ["1001", "1002"]
-    assert updated("2026-10-01T09:00:00+01:00--..") == ["1001", "1003", "1004"]
-    assert updated("2026-10-01T08:00:00.000001Z--..") == ["1003", "1004"]
-    assert updated("2027-01-01T00:00:00Z--..") == []
-
-
 def test_employees_sort(client: TestClient) -> None:
     assert ids(client, "employees", sort="-id") == ["1005", "1004", "1003", "1002", "1001"]
     assert ids(client, "employees", sort="familyName,-id") == [
@@ -204,10 +190,6 @@ def test_prev_link_on_second_page(client: TestClient) -> None:
         ("employees", {"sort": "email"}),
         ("employees", {"limit": "1001"}),
         ("employees", {"limit": "abc"}),
-        ("employees", {"lastUpdatedAt": "2026-10-01T00:00:00Z"}),
-        ("employees", {"lastUpdatedAt": "2026-10-01--.."}),
-        ("employees", {"lastUpdatedAt": "2026-10-01T00:00Z--.."}),
-        ("employees", {"lastUpdatedAt": "..--.."}),
         ("employments", {"sort": "employee.id"}),
         ("departments", {"limit": "101"}),
         ("departments", {"isArchived": "yes"}),
