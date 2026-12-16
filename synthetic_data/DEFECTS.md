@@ -6,6 +6,8 @@ Code : `synthetic_data/defects.py` (injecteur) et `synthetic_data/build_defects.
 
 ## Catalogue
 
+Règles de détection correspondantes et seuils : [docs/QUALITY_RULES.md](../docs/QUALITY_RULES.md).
+
 | Code | Flux | Objet visé | Défaut injecté | Détection attendue |
 | --- | --- | --- | --- | --- |
 | `DUPLICATE` | 1, 2, 3 | tout objet | Copie d'un enregistrement, même contenu, identifiant technique suffixé `-DUP` | Doublon détecté |
